@@ -32,14 +32,20 @@ import { uploadImage } from "@/platform/upload";
 import { openOnWeb } from "@/features/client/web";
 import { useChatInbox } from "./inbox";
 import { ChatTimePrompt } from "./ChatTimePrompt";
-import { AttachSheet, Bubble, ChatChip, ComposerNote, ComposerRow, DaySep, EventLine, PendingPreview, extOfAsset, nextTopic, toUploadAsset, useBottomPad, useSignedUrls, type Msg, type Pending } from "./parts";
+import { AttachSheet, Bubble, ChatChip, ComposerNote, ComposerRow, DaySep, EventLine, LIVE_CHANNEL, PendingPreview, extOfAsset, mergeMsgs, nextTopic, toUploadAsset, useBottomPad, useSignedUrls, type Msg, type Pending } from "./parts";
 import { BID_IMAGE_EXTS, BUCKET, CANNED, COPY, IMAGE_TYPES, MAX_IMAGE, MAX_VIDEO, STATUS_LABEL, VIDEO_TYPES, chatTimePending, jobEvents, type ChatEvent } from "./webChat";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const JOB_SELECT = "*, request:client_requests!jobs_request_id_fkey(service_needed, location)";
+/** How long after the other side's message to re-read the job (chat_propose_time runs after the insert). */
+const JOB_REREAD_MS = 1500;
 
 type JobLoad = { kind: "loading" } | { kind: "error" } | { kind: "gone" } | { kind: "ok"; job: any };
 type Item = { key: string; at: string; sep: string | null; msg?: Msg; evt?: ChatEvent };
+
+/** A failed job read keeps a job already on screen; only a SUCCESSFUL empty read is "gone". */
+const nextJobLoad = (prev: JobLoad, failed: boolean, row: any): JobLoad =>
+  failed ? (prev.kind === "ok" ? prev : { kind: "error" }) : row ? { kind: "ok", job: row } : { kind: "gone" };
 
 export function JobChatScreen({ jobId }: { jobId: string }) {
   const { t } = useTheme();
@@ -54,6 +60,7 @@ export function JobChatScreen({ jobId }: { jobId: string }) {
   const [msgsFailed, setMsgsFailed] = useState(false);
   const { urls, sign } = useSignedUrls();
   const seq = useRef(0);
+  const jobSeq = useRef(0);
 
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
@@ -73,6 +80,7 @@ export function JobChatScreen({ jobId }: { jobId: string }) {
   const load = useCallback(async () => {
     if (!validId) return;
     const mine = ++seq.current;
+    const jobMine = ++jobSeq.current;
     let jobRow: any = null, jobFailed = false, rows: Msg[] | null = null;
     try {
       const [j, m] = await Promise.all([
@@ -86,35 +94,68 @@ export function JobChatScreen({ jobId }: { jobId: string }) {
       jobFailed = true;
     }
     if (mine !== seq.current) return;
-    // A failed job read keeps a job already on screen; only a SUCCESSFUL empty read is "gone".
-    setJobLoad((prev) => (jobFailed ? (prev.kind === "ok" ? prev : { kind: "error" }) : jobRow ? { kind: "ok", job: jobRow } : { kind: "gone" }));
+    if (jobMine === jobSeq.current) setJobLoad((prev) => nextJobLoad(prev, jobFailed, jobRow));
     if (!rows) { setMsgsFailed(true); return; }
     setMsgsFailed(false);
-    setMsgs(rows);
+    // Merge, never replace: a message that arrived by realtime or by our own send
+    // while this read was in flight may be missing from the snapshot.
+    const snap = rows;
+    setMsgs((prev) => mergeMsgs(prev, snap));
     void sign(rows);
   }, [jobId, validId, sign]);
+
+  /**
+   * Re-read the job row alone. A time the other side suggested lands on the job, not
+   * in the message, so without this the Accept-or-change prompt waits for the next
+   * focus. The message list is reconciled separately, by load().
+   */
+  const loadJob = useCallback(async () => {
+    if (!validId) return;
+    const jobMine = ++jobSeq.current;
+    let jobRow: any = null, jobFailed = false;
+    try {
+      const j = await supabase.from("jobs").select(JOB_SELECT).eq("id", jobId).maybeSingle();
+      jobFailed = !!j.error;
+      jobRow = j.data;
+    } catch {
+      jobFailed = true;
+    }
+    if (jobMine === jobSeq.current) setJobLoad((prev) => nextJobLoad(prev, jobFailed, jobRow));
+  }, [jobId, validId]);
 
   // Live while focused. Subscribe, catch up on anything missed while away, mark read.
   useFocusEffect(useCallback(() => {
     if (!validId || !meId) return;
     void load();
     markJob(jobId);
-    const channel = supabase.channel("jobchat:" + jobId + ":" + nextTopic())
+    let jobTimer: ReturnType<typeof setTimeout> | null = null;
+    const channel = supabase.channel("jobchat:" + jobId + ":" + nextTopic(), LIVE_CHANNEL)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: `job_id=eq.${jobId}` }, (payload) => {
         const m = payload.new as Msg;
         setMsgs((prev) => (prev?.some((x) => x.id === m.id) ? prev : [...(prev ?? []), m]));
         if (m.attachment_path) void sign([m]);
+        if (m.sender_id !== meId) {
+          // A suggested time is written to the job by chat_propose_time, which the
+          // sender calls AFTER the message lands: re-read the job a beat later, once
+          // per burst, so the Accept-or-change prompt appears while the chat is open.
+          if (jobTimer) clearTimeout(jobTimer);
+          jobTimer = setTimeout(() => { jobTimer = null; void loadJob(); }, JOB_REREAD_MS);
+        }
         // It arrived while they were looking at it, so it's already read. Not while
         // the app is in the background: nobody is looking then.
         if (m.sender_id !== meId && AppState.currentState === "active") markJob(jobId);
       })
-      .subscribe();
+      // Catch up once delivery is live (and again after a reconnect): a message sent
+      // between the history read and the subscription landing reaches neither path.
+      // load() merges, so repeating it is safe.
+      .subscribe((status) => { if (status === "SUBSCRIBED") void load(); });
     const app = AppState.addEventListener("change", (s) => { if (s === "active") { void load(); markJob(jobId); } });
     return () => {
       app.remove();
+      if (jobTimer) clearTimeout(jobTimer);
       void supabase.removeChannel(channel);
     };
-  }, [validId, meId, jobId, load, markJob, sign]));
+  }, [validId, meId, jobId, load, loadJob, markJob, sign]));
 
   const job = jobLoad.kind === "ok" ? jobLoad.job : null;
   const ctx = role === "contractor" ? { viewer: "contractor" as const, payoutsEnabled: inbox.payoutsEnabled } : CHAT_AS_CLIENT;

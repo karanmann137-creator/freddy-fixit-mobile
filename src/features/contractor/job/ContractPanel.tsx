@@ -20,7 +20,7 @@
 // (PDF/DOCX), which isn't in the app yet; that path hands off to the website. An
 // own document already attached on the website can still be signed here. The
 // executed copy is HTML for the print shell; viewing it opens the website.
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useJobReadsEpoch } from "@/features/job/refreshEpoch";
 import { View } from "react-native";
 import { Button, Field, Ic, Row, Card, SkText, Sk, Txt, rgba, useTheme } from "@/kit";
@@ -39,6 +39,11 @@ type Contract = {
   uploaded_path: string | null; uploaded_ack: boolean;
   contractor_signed_at: string | null; client_signed_at: string | null; signed_at: string | null;
 };
+
+/** contract_ready's answer. Only a SUCCESSFUL check with a null reason lets the pro sign. */
+type ReadyCheck = { kind: "checking" } | { kind: "failed" } | { kind: "ok"; reason: string | null };
+/** build_contract_body's answer: the generated agreement can't be signed unseen. */
+type PreviewLoad = { kind: "loading" } | { kind: "failed" } | { kind: "ok"; body: string };
 
 const fmt = (ts: string | null | undefined) =>
   ts ? new Date(ts).toLocaleString("en-CA", { timeZone: TZ, dateStyle: "medium", timeStyle: "short" }) : "";
@@ -79,13 +84,17 @@ function ContractBody({ job, onUpdated, primary }: { job: any; onUpdated: () => 
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
-  const [preview, setPreview] = useState("");
+  const [preview, setPreview] = useState<PreviewLoad>({ kind: "loading" });
+  const [previewTry, setPreviewTry] = useState(0);
   const [clauses, setClauses] = useState("");
   const [source, setSource] = useState<"generated" | "uploaded">("generated");
   const [uploadAck, setUploadAck] = useState(false);
   const [sigName, setSigName] = useState("");
   const [consent, setConsent] = useState(false);
-  const [notReady, setNotReady] = useState<string | null>(null);
+  const [ready, setReady] = useState<ReadyCheck>({ kind: "checking" });
+  const [readyTry, setReadyTry] = useState(0);
+  // Taken BEFORE the terms check, so a second press can't enter the flow while it is pending.
+  const inFlight = useRef(false);
 
   const load = useCallback(async () => {
     setErr(null);
@@ -103,33 +112,49 @@ function ContractBody({ job, onUpdated, primary }: { job: any; onUpdated: () => 
 
   const status = contract?.status ?? null;
   const composing = !loading && !loadFailed && status !== "signed" && status !== "sent";
+  // The generated path signs what the pro has read: a saved body, or a loaded preview.
+  const body = contract?.body_md || (preview.kind === "ok" ? preview.body : "");
+  const bodyReady = source === "uploaded" || !!body;
+  const canSign = ready.kind === "ok" && ready.reason === null && bodyReady;
 
-  // The generated body, for the pro to read before signing (web: same effect).
+  // The generated body, for the pro to read before signing (web: same effect). A
+  // failed or empty read is "couldn't load" + retry, and signing stays off.
   useEffect(() => {
     if (!composing) return;
     let alive = true;
-    void supabase.rpc("build_contract_body", { p_job_id: job.id }).then(({ data }) => { if (alive && typeof data === "string") setPreview(data); });
+    defer(() => { if (alive) setPreview((p) => (p.kind === "ok" ? p : { kind: "loading" })); });
+    supabase.rpc("build_contract_body", { p_job_id: job.id }).then(({ data, error }) => {
+      if (!alive) return;
+      setPreview(!error && typeof data === "string" && data ? { kind: "ok", body: data } : { kind: "failed" });
+    }, () => { if (alive) setPreview({ kind: "failed" }); });
     return () => { alive = false; };
-  }, [composing, job.id]);
+  }, [composing, job.id, previewTry]);
 
   // Why the agreement can't be sent yet (contract_ready: NULL = ready, else the reason).
+  // FAIL CLOSED: a pending check or an RPC error is not "ready".
   useEffect(() => {
     if (!composing) return;
     let alive = true;
-    void supabase.rpc("contract_ready", { p_job_id: job.id }).then(({ data, error }) => {
-      if (alive) setNotReady(error ? null : (typeof data === "string" && data ? data : null));
-    });
+    defer(() => { if (alive) setReady({ kind: "checking" }); });
+    supabase.rpc("contract_ready", { p_job_id: job.id }).then(({ data, error }) => {
+      if (!alive) return;
+      setReady(error ? { kind: "failed" } : { kind: "ok", reason: typeof data === "string" && data ? data : null });
+    }, () => { if (alive) setReady({ kind: "failed" }); });
     return () => { alive = false; };
-  }, [composing, job.id, job.amount, job.scheduled_at, job.client_approved_at]);
+  }, [composing, job.id, job.amount, job.scheduled_at, job.client_approved_at, readyTry]);
 
   const sign = async () => {
     if (sigName.trim().length < 2) { setErr("Type your full legal name to sign."); return; }
     if (!consent) { setErr("Please confirm you agree to sign electronically."); return; }
     if (source === "uploaded" && !contract?.uploaded_path) { setErr("Choose the document you want to send, or switch to the standard agreement."); return; }
     if (source === "uploaded" && !uploadAck) { setErr("Please confirm your uploaded document doesn't shift liability onto Freddy Fix It."); return; }
-    if (!(await ensureTermsAccepted("sign-contract"))) return;
+    if (!canSign) return;
+    if (inFlight.current) return;
+    inFlight.current = true;
     setBusy(true); setErr(null); setMsg(null);
     try {
+      // A declined terms check releases the guard (finally) and writes nothing.
+      if (!(await ensureTermsAccepted("sign-contract"))) return;
       const { error: sErr } = await supabase.rpc("save_contract_draft", {
         p_job_id: job.id,
         p_custom_clauses: clauses.trim() || null,
@@ -151,7 +176,7 @@ function ContractBody({ job, onUpdated, primary }: { job: any; onUpdated: () => 
       await onUpdated();
     } catch (e) {
       setErr(e instanceof Error && e.message ? e.message : "Something went wrong. Please try again.");
-    } finally { setBusy(false); }
+    } finally { inFlight.current = false; setBusy(false); }
   };
 
   if (loading) {
@@ -190,7 +215,6 @@ function ContractBody({ job, onUpdated, primary }: { job: any; onUpdated: () => 
     );
   }
 
-  const body = contract?.body_md || preview;
   const canUseUploaded = !!contract?.uploaded_path;
   return (
     <Panel>
@@ -225,7 +249,13 @@ function ContractBody({ job, onUpdated, primary }: { job: any; onUpdated: () => 
 
       {source === "generated" ? (
         <View style={{ padding: t.s3, borderRadius: t.r2, backgroundColor: rgba(t.fg, 0.03), borderWidth: t.hairW, borderColor: rgba(t.fg, 0.1) }}>
-          {body ? <Md md={body} /> : <Txt size={0.82} color={rgba(t.muted, 0.6)}>Preparing your agreement…</Txt>}
+          {body ? <Md md={body} />
+            : preview.kind === "failed" ? (
+              <View style={{ gap: t.s2 }}>
+                <Txt size={0.82} lh={1.55} color={t.danger}>{"We couldn't load the agreement just now, so it can't be signed yet. Check your connection, then try again."}</Txt>
+                <Button variant="secondary" onPress={() => setPreviewTry((n) => n + 1)}>Try again</Button>
+              </View>
+            ) : <Txt size={0.82} color={rgba(t.muted, 0.6)}>Preparing your agreement…</Txt>}
         </View>
       ) : (
         <View style={{ gap: t.s2 }}>
@@ -243,12 +273,17 @@ function ContractBody({ job, onUpdated, primary }: { job: any; onUpdated: () => 
         <Tick checked={consent} onChange={setConsent} label="I agree to sign electronically">
           <Txt size={0.8} lh={1.5} color={rgba(t.muted, 0.9)}>I agree that typing my name is my legal electronic signature, and I consent to signing this agreement electronically.</Txt>
         </Tick>
-        {notReady ? (
-          <Panel tone="warn"><View style={{ flexDirection: "row", gap: t.s2 }}><Ic name="alert-triangle" size={t.s3} color={t.warn} /><Txt size={0.82} lh={1.55} color={t.warn} style={{ flex: 1 }}>{notReady}</Txt></View></Panel>
-        ) : null}
+        {ready.kind === "ok" && ready.reason ? (
+          <Panel tone="warn"><View style={{ flexDirection: "row", gap: t.s2 }}><Ic name="alert-triangle" size={t.s3} color={t.warn} /><Txt size={0.82} lh={1.55} color={t.warn} style={{ flex: 1 }}>{ready.reason}</Txt></View></Panel>
+        ) : ready.kind === "failed" ? (
+          <Panel tone="danger">
+            <Txt size={0.82} lh={1.55} color={t.danger}>{"We couldn't check whether this agreement is ready to send. Check your connection, then try again."}</Txt>
+            <Button variant="secondary" onPress={() => setReadyTry((n) => n + 1)}>Try again</Button>
+          </Panel>
+        ) : ready.kind === "checking" ? <Txt size={0.8} color={rgba(t.muted, 0.6)}>Checking the agreement is ready to send…</Txt> : null}
         <ErrLine>{err}</ErrLine>
         <OkLine>{msg}</OkLine>
-        <Button full variant={primary ? "primary" : "secondary"} loading={busy} disabled={busy || !!notReady} onPress={() => void sign()}>Sign & send agreement to client</Button>
+        <Button full variant={primary ? "primary" : "secondary"} loading={busy} disabled={busy || !canSign} onPress={() => void sign()}>Sign & send agreement to client</Button>
       </View>
     </Panel>
   );

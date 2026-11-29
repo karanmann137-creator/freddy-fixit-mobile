@@ -55,7 +55,12 @@ export function MilestonePanel({ job, onUpdated }: { job: any; onUpdated: () => 
   const [schedOverride, setSchedStatus] = useState<string | null>(null);
   const savedStatus: string | null = job?.milestone_schedule_status ?? null;
   const jobId: string = job.id;
-  const schedStatus = schedOverride ?? savedStatus;
+  // The server wins once it has moved past "proposed": an approved plan, or a stage the
+  // client has funded (or that is under way or done), even if this job prop is older.
+  // The local "proposed" only covers the gap between our send and the re-read.
+  const stageMoved = (milestones ?? []).some((m) => m.status !== "pending");
+  const serverPast = savedStatus != null && savedStatus !== "proposed" ? savedStatus : stageMoved ? "approved" : null;
+  const schedStatus = serverPast ?? schedOverride ?? savedStatus;
   const applies = !(total <= 2000 && !job?.is_milestone); // web self-gate, unchanged
 
   const load = useCallback(async () => {

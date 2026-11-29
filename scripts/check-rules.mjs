@@ -399,6 +399,17 @@ const MOUNTS = [
   { file: "src/features/job/pricePreview.ts", needle: 'rpc("price_preview"', min: 1, why: "every price preview figure (both roles) comes from the server; without it the panels show nothing or drift" },
   { file: "src/features/job/PricePanels.tsx", needle: "usePricePreview(job?.id, null, previewStamp(job))", min: 2, why: "the pending-change and hike panels read the server preview (PLAN §0)" },
   { file: "src/features/contractor/job/JobForms.tsx", needle: ".newPayout : null", min: 2, why: "the pro's 'your payout' lines are price_preview's new_payout, never n * (1 - commission)" },
+  // CodeRabbit round 10: chat catch-up, the contractor agreement's fail-closed gates.
+  { file: "src/features/chat/parts.tsx", needle: "export function mergeMsgs(", min: 1, why: "the one reconcile for a history read; without it a message that arrived during the read vanishes until the next focus" },
+  { file: "src/features/chat/JobChatScreen.tsx", needle: "setMsgs((prev) => mergeMsgs(prev, snap))", min: 1, why: "the job chat's history read merges, never replaces: a replace drops live messages silently" },
+  { file: "src/features/chat/BidChatScreen.tsx", needle: "setMsgs((prev) => mergeMsgs(prev, snap))", min: 1, why: "the bid chat's history read merges, never replaces: a replace drops live messages silently" },
+  { file: "src/features/chat/JobChatScreen.tsx", needle: 'if (status === "SUBSCRIBED") void load()', min: 1, why: "catch up once realtime is live (and after a reconnect), or a message in the gap is never shown" },
+  { file: "src/features/chat/BidChatScreen.tsx", needle: 'if (status === "SUBSCRIBED") void load()', min: 1, why: "catch up once realtime is live (and after a reconnect), or a message in the gap is never shown" },
+  { file: "src/features/chat/JobChatScreen.tsx", needle: "void loadJob()", min: 1, why: "a live message re-reads the job, or a suggested time's Accept-or-change prompt never appears while the chat is open" },
+  { file: "src/features/contractor/job/ContractPanel.tsx", needle: 'ready.kind === "ok" && ready.reason === null && bodyReady', min: 1, why: "fail closed: a pending or failed contract_ready check, or an unloaded generated agreement, is never signable" },
+  { file: "src/features/contractor/job/ContractPanel.tsx", needle: "disabled={busy || !canSign}", min: 1, why: "the Sign button reads the readiness + preview gate; without it a failed check reads as ready" },
+  { file: "src/features/contractor/job/ContractPanel.tsx", needle: 'source === "uploaded" || !!body', min: 1, why: "the generated agreement can't be signed until build_contract_body (or the saved body) has loaded" },
+  { file: "src/features/contractor/job/ContractPanel.tsx", needle: "inFlight.current = false", min: 1, why: "the sign guard is released in finally, or a declined terms check leaves Sign dead with no error" },
 ];
 
 // ORDER: the attention rows are capped at 3 (AttentionCard max), so the money-gating

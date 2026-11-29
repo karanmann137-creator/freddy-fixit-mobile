@@ -8,7 +8,7 @@
 // payout figure is the stored `contractor_payout` when the job has been charged,
 // else the server's price_preview payout (PLAN §0) — never a local rate sum, and
 // never web's hard-coded 93 (a web inconsistency with its own rule; reported).
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import { Button, Field, Ic, Txt, rgba, ui, useTheme } from "@/kit";
 import { supabase } from "@/lib/supabase";
@@ -122,24 +122,48 @@ export function JobTimer({ job, hourlyRate, onBill, onError }: {
 
 // ── JobChecklist ─────────────────────────────────────────────────────────────
 type Item = { text: string; done: boolean };
+const asItems = (v: unknown): Item[] => (Array.isArray(v) ? v.map((i: any) => ({ text: String(i?.text ?? ""), done: !!i?.done })) : []);
 export function JobChecklist({ job, onError }: { job: any; onError: (m: string) => void }) {
   const { t } = useTheme();
-  const [items, setItems] = useState<Item[]>(() => (Array.isArray(job.checklist) ? job.checklist.map((i: any) => ({ text: String(i?.text ?? ""), done: !!i?.done })) : []));
+  const [items, setItems] = useState<Item[]>(() => asItems(job.checklist));
   const [newText, setNewText] = useState("");
   const [open, setOpen] = useState(items.length > 0);
+  // Writes are serialized: each save starts after the previous one finishes, so two
+  // quick toggles reach the server in order and a late failure can't roll back an
+  // edit that already saved. Every write carries the FULL list as it stood on screen.
+  const latest = useRef<Item[]>(items);
+  const chain = useRef<Promise<void>>(Promise.resolve());
+  const queued = useRef(0);
+  const show = (next: Item[]) => { latest.current = next; setItems(next); };
 
-  const save = async (next: Item[]) => {
-    const prev = items;
-    setItems(next);
-    const { error } = await supabase.rpc("set_job_checklist", { p_job_id: job.id, p_checklist: next.length ? next : null });
-    if (error) { setItems(prev); onError("Couldn't save the checklist: " + error.message); }
+  const save = (change: (cur: Item[]) => Item[]) => {
+    const next = change(latest.current);
+    show(next);
+    queued.current += 1;
+    chain.current = chain.current.then(async () => {
+      let failed: string | null = null;
+      try {
+        const { error } = await supabase.rpc("set_job_checklist", { p_job_id: job.id, p_checklist: next.length ? next : null });
+        if (error) failed = error.message;
+      } catch (e) { failed = e instanceof Error ? e.message : "network error"; }
+      queued.current -= 1;
+      if (failed == null) return;
+      onError("Couldn't save the checklist: " + failed);
+      // A later queued write carries its own full list: leave the screen to it.
+      if (queued.current > 0) return;
+      // Re-read what is stored rather than restoring a snapshot that may be stale.
+      try {
+        const { data, error } = await supabase.from("jobs").select("checklist").eq("id", job.id).maybeSingle();
+        if (!error && data && queued.current === 0) show(asItems(data.checklist));
+      } catch { /* couldn't tell: keep the screen as it is; the error above already said the save failed */ }
+    }).catch(() => { /* never leave the chain rejected, or every later save would be skipped */ });
   };
   const addItem = () => {
     const s = newText.trim();
     if (!s) return;
-    if (items.length >= 40) { onError("Checklists are capped at 40 items."); return; }
+    if (latest.current.length >= 40) { onError("Checklists are capped at 40 items."); return; }
     setNewText("");
-    void save([...items, { text: s, done: false }]);
+    save((cur) => [...cur, { text: s, done: false }]);
   };
   const doneCount = items.filter((i) => i.done).length;
 
@@ -156,17 +180,17 @@ export function JobChecklist({ job, onError }: { job: any; onError: (m: string) 
       ) : (
         <View style={{ gap: t.s2 }}>
           <Txt size={0.8} lh={1.5} color={rgba(t.muted, 0.6)}>Work through a checklist on site so nothing gets missed — fewer callbacks, fewer disputes. Start from a list curated for your trade, then make it yours.</Txt>
-          <Button onPress={() => { void save(suggestedChecklist(job.request?.service_needed).map((text) => ({ text, done: false }))); setOpen(true); }}>Load suggested checklist</Button>
+          <Button onPress={() => { save(() => suggestedChecklist(job.request?.service_needed).map((text) => ({ text, done: false }))); setOpen(true); }}>Load suggested checklist</Button>
         </View>
       )}
       {open ? items.map((it, i) => (
         <View key={i} style={{ flexDirection: "row", alignItems: "center", gap: t.s2 }}>
           <View style={{ flex: 1 }}>
-            <Tick checked={it.done} onChange={() => void save(items.map((x, j) => (j === i ? { ...x, done: !x.done } : x)))} label={it.text}>
+            <Tick checked={it.done} onChange={() => save((cur) => cur.map((x, j) => (j === i ? { ...x, done: !x.done } : x)))} label={it.text}>
               <Txt size={0.86} lh={1.45} color={it.done ? rgba(t.muted, 0.5) : t.text} style={{ textDecorationLine: it.done ? "line-through" : "none" }}>{it.text}</Txt>
             </Tick>
           </View>
-          <Pressable accessibilityRole="button" accessibilityLabel={"Remove " + it.text} onPress={() => void save(items.filter((_, j) => j !== i))}
+          <Pressable accessibilityRole="button" accessibilityLabel={"Remove " + it.text} onPress={() => save((cur) => cur.filter((_, j) => j !== i))}
             style={{ minWidth: t.hCtl, minHeight: t.hCtl, alignItems: "center", justifyContent: "center" }}>
             <Ic name="x-circle" size={ui.icon.lg} color={rgba(t.muted, 0.5)} />
           </Pressable>

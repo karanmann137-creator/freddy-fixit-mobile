@@ -259,10 +259,15 @@ export function PriceChange({ job, busy, run, reload, minCallout, price, prefill
               {payout != null ? <MoneyRow label="Your payout after commission" value={pcMoney(payout)} top strong /> : null}
             </View>
           ) : null}
+          {/* Branch on the server preview's direction, as the editable preview does: a
+              reduction on a paid-in-full job is a refund, never a checkout. No claim at
+              all while the preview is loading or failed. */}
           {pc ? (
-            <P>{jobFullyFunded(job)
+            <P>{pc.isIncrease && jobFullyFunded(job)
               ? "They have already paid this job in full, so when they approve they are taken straight to a checkout for the " + pcMoney(pc.balanceOwed) + " difference. Nothing reaches you until that clears."
-              : "They have paid " + pcMoney(pc.funded) + " so far. Nothing extra is charged today — the balance they settle at the end becomes " + pcMoney(pc.balanceOwed) + "."}</P>
+              : pc.refund > 0.005
+                ? "They have paid " + pcMoney(pc.funded) + ", so when they approve, " + pcMoney(pc.refund) + " goes back to their card."
+                : "They have paid " + pcMoney(pc.funded) + " so far. Nothing extra is charged today — the balance they settle at the end becomes " + pcMoney(pc.balanceOwed) + "."}</P>
           ) : null}
           <LinkButton onPress={() => { if (!busy) void withdraw(); }}>Withdraw this price change</LinkButton>
           <Txt size={0.76} lh={1.5} color={rgba(t.muted, 0.6)}>Puts the price back and lets the client know. Use this if you sent the wrong figure, or if you have agreed in the messages to leave it alone.</Txt>

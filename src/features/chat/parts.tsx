@@ -31,6 +31,20 @@ export type Msg = {
 
 export type Pending = { asset: UploadAsset; kind: "image" | "video" };
 
+/**
+ * Reconcile a history read with what is already on screen. A message that arrived
+ * by realtime or by our own send while the read was in flight may be missing from
+ * the snapshot, so keep it: the snapshot's rows (they win on a duplicate id), plus
+ * every current row the snapshot lacks, sorted by created_at. Safe to repeat.
+ */
+export function mergeMsgs(prev: Msg[] | null, rows: Msg[]): Msg[] {
+  const ids = new Set(rows.map((r) => r.id));
+  const extra = (prev ?? []).filter((m) => !ids.has(m.id));
+  if (extra.length === 0) return rows;
+  const at = (m: Msg) => (m.created_at ? new Date(m.created_at).getTime() : 0);
+  return [...rows, ...extra].sort((a, b) => at(a) - at(b));
+}
+
 const VIDEO_EXT: Record<string, string> = { "video/mp4": "mp4", "video/quicktime": "mov", "video/webm": "webm" };
 
 /**
@@ -41,6 +55,13 @@ const VIDEO_EXT: Record<string, string> = { "video/mp4": "mp4", "video/quicktime
  */
 let topicSeq = 0;
 export const nextTopic = () => String(++topicSeq);
+
+/**
+ * Hold SUBSCRIBED until the server confirms the postgres_changes stream is live, not
+ * just that the channel joined. The screens catch up with a merged history read on
+ * SUBSCRIBED, so this is what closes the gap between that read and delivery.
+ */
+export const LIVE_CHANNEL = { config: { postgres_changes_options: { wait: true } } };
 
 /* ── Signed URLs (1 hour, cached in state, as web) ─────────────────────── */
 

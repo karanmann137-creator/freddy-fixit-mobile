@@ -15,7 +15,7 @@ import { supabase } from "@/lib/supabase";
 import { announceChatChange, daySeparator, isNewDay } from "@/lib/chatUnread";
 import { uploadImage } from "@/platform/upload";
 import { bidRowKey, useChatInbox } from "./inbox";
-import { AttachSheet, Bubble, ComposerNote, ComposerRow, DaySep, PendingPreview, extOfAsset, nextTopic, toUploadAsset, useSignedUrls, type Msg, type Pending } from "./parts";
+import { AttachSheet, Bubble, ComposerNote, ComposerRow, DaySep, LIVE_CHANNEL, PendingPreview, extOfAsset, mergeMsgs, nextTopic, toUploadAsset, useSignedUrls, type Msg, type Pending } from "./parts";
 import { BID_COLS, BID_IMAGE_EXTS, BUCKET, COPY, IMAGE_TYPES, MAX_IMAGE } from "./webChat";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -56,7 +56,8 @@ export function BidChatScreen({ requestId, contractorId: proParam }: { requestId
     // A failed read is not an empty conversation: say so rather than "no messages yet".
     if (!rows) { setFailed(true); return; }
     setFailed(false);
-    setMsgs(rows);
+    const snap = rows;
+    setMsgs((prev) => mergeMsgs(prev, snap));
     void sign(rows);
   }, [validIds, contractorId, requestId, sign]);
 
@@ -66,7 +67,7 @@ export function BidChatScreen({ requestId, contractorId: proParam }: { requestId
     markBid(requestId, contractorId);
     // Realtime can filter on one column only: filter on the request, narrow to this
     // pro's thread in the handler.
-    const channel = supabase.channel("bidchat-" + requestId + "-" + contractorId + ":" + nextTopic())
+    const channel = supabase.channel("bidchat-" + requestId + "-" + contractorId + ":" + nextTopic(), LIVE_CHANNEL)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: `request_id=eq.${requestId}` }, (payload) => {
         const m = payload.new as Msg;
         if (m.thread_contractor_id !== contractorId) return;
@@ -74,7 +75,10 @@ export function BidChatScreen({ requestId, contractorId: proParam }: { requestId
         if (m.attachment_path) void sign([m]);
         if (m.sender_id !== meId && AppState.currentState === "active") markBid(requestId, contractorId);
       })
-      .subscribe();
+      // Catch up once delivery is live (and again after a reconnect): a message sent
+      // between the history read and the subscription landing reaches neither path.
+      // load() merges, so repeating it is safe.
+      .subscribe((status) => { if (status === "SUBSCRIBED") void load(); });
     const app = AppState.addEventListener("change", (s) => { if (s === "active") { void load(); markBid(requestId, contractorId); } });
     return () => {
       app.remove();

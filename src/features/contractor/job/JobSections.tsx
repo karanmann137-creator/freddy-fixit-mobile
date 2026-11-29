@@ -66,25 +66,33 @@ export function ClaimBlock({ d, userId, primary, onUpdated }: { d: any; userId: 
   const deadline = d.response_deadline ? new Date(d.response_deadline) : null;
   const [openedAt] = useState(() => Date.now());
   const overdue = deadline ? deadline.getTime() < openedAt : false;
-  const [photos, setPhotos] = useState<Record<string, string>>({});
+  // Signed claim photo URLs by path. null = signing failed: the photo exists but couldn't
+  // load, which is shown as such (a failed read is not an empty result).
+  const [photos, setPhotos] = useState<Record<string, string | null>>({});
+  const [photoTry, setPhotoTry] = useState(0);
   const [replying, setReplying] = useState(false);
   const [response, setResponse] = useState("");
   const [files, setFiles] = useState<UploadAsset[]>([]);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
+  const photoPaths = (d.photo_paths ?? []) as string[];
   useEffect(() => {
     let alive = true;
     void (async () => {
-      const signed: Record<string, string> = {};
+      const signed: Record<string, string | null> = {};
       for (const p of (d.photo_paths ?? []) as string[]) {
-        const { data } = await supabase.storage.from("problem-photos").createSignedUrl(p, 3600);
-        if (data?.signedUrl) signed[p] = data.signedUrl;
+        try {
+          const { data } = await supabase.storage.from("problem-photos").createSignedUrl(p, 3600);
+          signed[p] = data?.signedUrl ?? null;
+        } catch { signed[p] = null; }
       }
-      if (alive) setPhotos(signed);
+      // A retry keeps the photos that already loaded.
+      if (alive) setPhotos((prev) => { const next = { ...signed }; for (const p of Object.keys(next)) if (!next[p] && prev[p]) next[p] = prev[p]; return next; });
     })();
     return () => { alive = false; };
-  }, [d.photo_paths]);
+  }, [d.photo_paths, photoTry]);
+  const photoFailed = photoPaths.some((p) => photos[p] === null);
 
   const add = async (camera: boolean) => {
     const got = await pickPhoto(camera);
@@ -121,11 +129,22 @@ export function ClaimBlock({ d, userId, primary, onUpdated }: { d: any; userId: 
         {d.description ? <P>{"“" + d.description + "”"}</P> : null}
         {d.requested_remedy ? <Txt size={0.78} color={rgba(t.muted, 0.6)}>{"Requested outcome: " + d.requested_remedy}</Txt> : null}
         {d.service_date ? <Txt size={0.78} color={rgba(t.muted, 0.6)}>{"Date of service: " + d.service_date}</Txt> : null}
-        {Object.keys(photos).length > 0 ? (
+        {photoPaths.some((p) => p in photos) ? (
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: t.s2 }}>
-            {Object.entries(photos).map(([p, u]) => <Image key={p} source={{ uri: u }} accessibilityLabel="Claim photo" style={{ width: ui.photoTile, height: ui.photoTile, borderRadius: t.r2 }} />)}
+            {photoPaths.filter((p) => p in photos).map((p) => {
+              const u = photos[p];
+              return u
+                ? <Image key={p} source={{ uri: u }} accessibilityLabel="Claim photo" style={{ width: ui.photoTile, height: ui.photoTile, borderRadius: t.r2 }} />
+                : (
+                  <View key={p} accessibilityLabel="Claim photo couldn't load" style={{ width: ui.photoTile, height: ui.photoTile, borderRadius: t.r2, padding: t.s2, alignItems: "center", justifyContent: "center", gap: t.s1, backgroundColor: rgba(t.fg, 0.04), borderWidth: t.hairW, borderColor: rgba(t.fg, 0.1) }}>
+                    <Ic name="alert-triangle" size={t.s3} color={rgba(t.muted, 0.7)} />
+                    <Txt size={0.7} lh={1.3} color={rgba(t.muted, 0.8)} style={{ textAlign: "center" }}>{"Photo couldn't load"}</Txt>
+                  </View>
+                );
+            })}
           </View>
         ) : null}
+        {photoFailed ? <LinkButton onPress={() => setPhotoTry((n) => n + 1)}>{"Some claim photos couldn't load. Try again"}</LinkButton> : null}
         {open && !responded ? (
           <>
             <Txt size={0.8} color={overdue ? t.danger : t.warn}>
