@@ -56,12 +56,10 @@ const VIDEO_EXT: Record<string, string> = { "video/mp4": "mp4", "video/quicktime
 let topicSeq = 0;
 export const nextTopic = () => String(++topicSeq);
 
-/**
- * Hold SUBSCRIBED until the server confirms the postgres_changes stream is live, not
- * just that the channel joined. The screens catch up with a merged history read on
- * SUBSCRIBED, so this is what closes the gap between that read and delivery.
- */
-export const LIVE_CHANNEL = { config: { postgres_changes_options: { wait: true } } };
+// Not used: realtime-js's postgres_changes_options.wait would hold SUBSCRIBED until the
+// database stream is live, but a server that rejects it ends ALL live delivery with
+// CHANNEL_ERROR, which can't be tested from CI. The SUBSCRIBED catch-up plus the
+// re-read on focus and on app-active cover the gap without that risk.
 
 /* ── Signed URLs (1 hour, cached in state, as web) ─────────────────────── */
 

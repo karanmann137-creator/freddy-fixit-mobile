@@ -32,7 +32,7 @@ import { uploadImage } from "@/platform/upload";
 import { openOnWeb } from "@/features/client/web";
 import { useChatInbox } from "./inbox";
 import { ChatTimePrompt } from "./ChatTimePrompt";
-import { AttachSheet, Bubble, ChatChip, ComposerNote, ComposerRow, DaySep, EventLine, LIVE_CHANNEL, PendingPreview, extOfAsset, mergeMsgs, nextTopic, toUploadAsset, useBottomPad, useSignedUrls, type Msg, type Pending } from "./parts";
+import { AttachSheet, Bubble, ChatChip, ComposerNote, ComposerRow, DaySep, EventLine, PendingPreview, extOfAsset, mergeMsgs, nextTopic, toUploadAsset, useBottomPad, useSignedUrls, type Msg, type Pending } from "./parts";
 import { BID_IMAGE_EXTS, BUCKET, CANNED, COPY, IMAGE_TYPES, MAX_IMAGE, MAX_VIDEO, STATUS_LABEL, VIDEO_TYPES, chatTimePending, jobEvents, type ChatEvent } from "./webChat";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -129,7 +129,7 @@ export function JobChatScreen({ jobId }: { jobId: string }) {
     void load();
     markJob(jobId);
     let jobTimer: ReturnType<typeof setTimeout> | null = null;
-    const channel = supabase.channel("jobchat:" + jobId + ":" + nextTopic(), LIVE_CHANNEL)
+    const channel = supabase.channel("jobchat:" + jobId + ":" + nextTopic())
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: `job_id=eq.${jobId}` }, (payload) => {
         const m = payload.new as Msg;
         setMsgs((prev) => (prev?.some((x) => x.id === m.id) ? prev : [...(prev ?? []), m]));

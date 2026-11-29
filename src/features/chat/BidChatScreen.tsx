@@ -15,7 +15,7 @@ import { supabase } from "@/lib/supabase";
 import { announceChatChange, daySeparator, isNewDay } from "@/lib/chatUnread";
 import { uploadImage } from "@/platform/upload";
 import { bidRowKey, useChatInbox } from "./inbox";
-import { AttachSheet, Bubble, ComposerNote, ComposerRow, DaySep, LIVE_CHANNEL, PendingPreview, extOfAsset, mergeMsgs, nextTopic, toUploadAsset, useSignedUrls, type Msg, type Pending } from "./parts";
+import { AttachSheet, Bubble, ComposerNote, ComposerRow, DaySep, PendingPreview, extOfAsset, mergeMsgs, nextTopic, toUploadAsset, useSignedUrls, type Msg, type Pending } from "./parts";
 import { BID_COLS, BID_IMAGE_EXTS, BUCKET, COPY, IMAGE_TYPES, MAX_IMAGE } from "./webChat";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -67,7 +67,7 @@ export function BidChatScreen({ requestId, contractorId: proParam }: { requestId
     markBid(requestId, contractorId);
     // Realtime can filter on one column only: filter on the request, narrow to this
     // pro's thread in the handler.
-    const channel = supabase.channel("bidchat-" + requestId + "-" + contractorId + ":" + nextTopic(), LIVE_CHANNEL)
+    const channel = supabase.channel("bidchat-" + requestId + "-" + contractorId + ":" + nextTopic())
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: `request_id=eq.${requestId}` }, (payload) => {
         const m = payload.new as Msg;
         if (m.thread_contractor_id !== contractorId) return;
