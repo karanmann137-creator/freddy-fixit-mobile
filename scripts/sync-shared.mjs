@@ -35,7 +35,7 @@ const WEB_REPO = "https://github.com/karanmann137-creator/freddy-fixit";
 export const SHARED = [
   "database.types", "authRead", "availability", "calgaryAreas", "chatParse",
   "checklistTemplates", "contractCopy", "contractorGuide", "dashSearch", "dismissals",
-  "emailValidation", "imageSafety", "jobCode", "jobFunding", "jobQuestions",
+  "emailValidation", "imageSafety", "jobCode", "jobFunding", "jobQuestions", "money",
   "jobSplit", "jobStage", "jobText", "mfa", "myProfile", "passwordStrength",
   "platformRates", "platformStatus", "priceChange", "recurrence", "respTime",
   "roleWrite", "servicePricing", "serviceTags", "stripeRequirements", "notificationRoutes",
