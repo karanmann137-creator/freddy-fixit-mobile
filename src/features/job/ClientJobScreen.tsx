@@ -197,7 +197,7 @@ function JobBody({ data, focusParam, reload, reloadClient, patchJob }: {
       const start = await startCheckout(what === "deposit" ? "create-payment-intent" : "create-balance-payment", job.id);
       if ("reason" in start) { notify("Payment couldn't start: " + start.reason, "danger"); return; }
       const before = jobFunded(job);
-      if ((await openCheckout(start.url)) === "failed") { notify("Couldn't open the checkout. Check your connection and try again.", "danger"); }
+      if ((await openCheckout(start.url)) === "failed") { notify("Couldn't open the checkout. Check your connection and try again.", "danger"); await afterChange(); return; }
       // Proof of payment is the job row (the webhook), never the browser's return.
       const landed = await pollAfterCheckout(async () => {
         const r = await readClientJob(job.id);

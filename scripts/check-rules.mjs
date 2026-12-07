@@ -358,7 +358,7 @@ const MOUNTS = [
   { file: "src/features/job/ClientJobScreen.tsx", needle: "await pollAfterCheckout(", min: 1, why: "after in-app Checkout the job is RE-READ (poll + realtime): the return URL is never proof of payment" },
   { file: "src/app/_layout.tsx", needle: "<UpdateGate>", min: 1, why: "D3: without it raising min_app_version does nothing and old builds keep calling what the server dropped" },
   { file: "src/features/payments/checkout.ts", needle: 'return: "app"', min: 1, why: "E2: without the enum Stripe returns to the web dashboard and the person is stranded in the browser sheet" },
-  { file: "src/features/payments/checkout.ts", needle: "backInApp()", min: 1, why: "Android Custom Tabs resolve on OPEN: without waiting for the foreground the poll runs out before anyone has paid" },
+  { file: "src/features/payments/checkout.ts", needle: "android.opened(); await android.done;", min: 1, why: "Android Custom Tabs resolve on OPEN: without waiting for the foreground the poll runs out before anyone has paid" },
   { file: "src/features/job/ClientJobScreen.tsx", needle: '"release-payment"', min: 1, why: "after confirming, release is attempted at once as on web; reconcile-payouts is only the retry" },
   { file: "src/features/job/ClientJobScreen.tsx", needle: '"decline_price_change"', min: 1, why: "the only way to refuse a pending price change: without it a held job with a pending change has no exit (web check_mounts)" },
   { file: "src/features/job/ClientJobScreen.tsx", needle: '"adjust-payment"', min: 1, why: "the only way to approve a pending price change (web check_mounts approvePriceChange)" },

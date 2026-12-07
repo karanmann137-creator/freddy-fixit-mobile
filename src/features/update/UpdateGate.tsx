@@ -48,7 +48,7 @@ export function UpdateGate({ children }: { children: React.ReactNode }) {
   return (
     <DeadEnd
       msg="This version of Freddy Fix It is out of date. Update the app to keep using it. Your jobs, messages and payments are all safe."
-      onRetry={refresh}
+      retry={false}
       alt={<Button variant="primary" onPress={openStore}>{Platform.OS === "android" ? "Update on Google Play" : "Update on the App Store"}</Button>}
     />
   );

@@ -39,30 +39,41 @@ export async function startCheckout(fn: CheckoutFn, jobId: string): Promise<{ ur
   }
 }
 
-/** Resolves once the person is back in the app (sheet closed, or app foregrounded on Android). */
-function backInApp(): Promise<void> {
-  return new Promise((resolve) => {
-    let left = AppState.currentState !== "active";
-    const done = () => { sub.remove(); clearTimeout(cap); resolve(); };
-    const sub = AppState.addEventListener("change", (s) => {
-      if (s !== "active") left = true;
-      else if (left) done();
-    });
-    // If the tab never took the app to the background (split screen, a fast fail), don't hang forever.
-    const cap = setTimeout(done, 10 * 60_000);
+/**
+ * Android: resolves once the person is back in the app. Registered BEFORE the open, so a
+ * tab that opens late can't resolve it early. If the tab never took the app to the
+ * background within a few seconds of opening (split screen, a silent failure), it
+ * resolves anyway: a pay button must not spin for minutes over a tab that isn't there.
+ */
+function backInApp() {
+  let left = AppState.currentState !== "active";
+  let finish = () => {};
+  const done = new Promise<void>((resolve) => { finish = resolve; });
+  let grace: ReturnType<typeof setTimeout> | undefined;
+  const sub = AppState.addEventListener("change", (s) => {
+    if (s !== "active") left = true;
+    else if (left) stop();
   });
+  function stop() { sub.remove(); if (grace) clearTimeout(grace); finish(); }
+  return {
+    done,
+    stop,
+    /** Call once the tab has opened: no background within 3 s means it never covered the app. */
+    opened() { grace = setTimeout(() => { if (!left) stop(); }, 3000); },
+  };
 }
 
 /** Opens Checkout in the in-app browser. "failed" = it never opened (no charge can have started from it). */
 export async function openCheckout(url: string): Promise<"closed" | "failed"> {
+  const android = Platform.OS === "android" ? backInApp() : null;
   try {
-    const waiting = Platform.OS === "android" ? backInApp() : null;
     await WebBrowser.openBrowserAsync(url, { dismissButtonStyle: "done", createTask: false });
-    if (waiting) await waiting;
-    return "closed";
   } catch {
+    android?.stop();
     return "failed";
   }
+  if (android) { android.opened(); await android.done; }
+  return "closed";
 }
 
 const POLL_MS = [0, 2500, 4000, 7000];
