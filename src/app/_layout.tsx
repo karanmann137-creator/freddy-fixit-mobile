@@ -17,6 +17,7 @@ import { ConfirmHost, ThemeProvider, ToastHost, useTheme } from "@/kit";
 import { initPrefs } from "@/lib/theme";
 import { TermsHost } from "@/features/legal/TermsHost";
 import { CompletionThanksHost } from "@/features/client/CompletionThanksHost";
+import { UpdateGate } from "@/features/update/UpdateGate";
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -25,7 +26,10 @@ function Shell() {
   return (
     <>
       <StatusBar style={scheme === "dark" ? "light" : "dark"} />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.bg } }} />
+      {/* D3: a build below min_app_version gets the update wall instead of half-working screens. Fails open. */}
+      <UpdateGate>
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.bg } }} />
+      </UpdateGate>
       {/* Mounted once, here, so no screen can forget them (web: a missing ConfirmDialog hung the button forever). */}
       <ConfirmHost />
       <ToastHost />
