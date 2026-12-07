@@ -28,7 +28,10 @@ export type PreviewRead = { pc: Preview | null; failed: boolean };
 /** One call. `amount` null = the job's own shape (held: pending amount; unpaid: the hike). */
 export async function readPricePreview(jobId: string, amount: number | null): Promise<Preview | null> {
   try {
-    const { data, error } = await supabase.rpc("price_preview", { p_job_id: jobId, p_new_amount: amount }).maybeSingle();
+    const { data, error } = await supabase
+      // Omitted (not null) when there's no new amount: the SQL default is NULL, "use the job's own shape".
+      .rpc("price_preview", amount === null ? { p_job_id: jobId } : { p_job_id: jobId, p_new_amount: amount })
+      .maybeSingle();
     if (error || !data) return null;
     const n = (v: unknown) => Number(v);
     const delta = n(data.delta);
