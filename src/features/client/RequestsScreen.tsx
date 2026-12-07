@@ -15,10 +15,10 @@ import { peekReferralError } from "@/lib/referralCode";
 import { tidyDescription } from "@/lib/jobText";
 import { useClientData } from "./data";
 import {
-  attentionRows, formatWhen, isPastRequest, jobOnWebOnly, passFor, pickActiveRequest, requestDot,
+  attentionRows, formatWhen, isPastRequest, passFor, pickActiveRequest, requestDot,
   type AttnRow, type JobView, type Read,
 } from "./rules";
-import { openOnWeb, webJobPath } from "./web";
+import { openOnWeb } from "./web";
 import { readJobExtras } from "@/features/job/reads";
 import { useReleaseNote } from "@/features/job/releaseNotes";
 import { useUnreadCount } from "./NotificationsScreen";
@@ -116,8 +116,6 @@ export function RequestsScreen() {
   const rows = attentionRows({ req, job, bids, refError, releaseNote, meId: data.userId, inbox: chat.rows });
   const pass = passFor({ req, job, bids, rows });
   const jv = job.kind === "ok" ? job.value : null;
-  // Only a milestone job is still handed to the website (stage payments, step 4.9).
-  const jobOnWeb = !!jv?.job && jobOnWebOnly(jv.job);
 
   const openRequest = (id: string) => router.push({ pathname: "/client/request/[id]", params: { id } });
   const act = (r: AttnRow) => {
@@ -174,9 +172,9 @@ export function RequestsScreen() {
           <RequestCard req={req} job={job} bids={bids} onRetry={retryActive} onOpen={() => openRequest(req.id)} />
         )}
 
-        {/* The job itself: every live job opens the job screen; a milestone job (4.9) and a
-            request stage the app can't read yet still go to the website (review G4a #3). */}
-        {jv?.job && !jobOnWeb ? (
+        {/* The job itself: every live job (milestone jobs included, 4.9) opens the job screen; a
+            request stage the app can't read yet still goes to the website (review G4a #3). */}
+        {jv?.job ? (
           <Group label="This job">
             <Card>
               <Row icon="briefcase" tone="neutral" title={(jv.proName || "Your pro") + (jv.job.scheduled_at ? " · " + formatWhen(jv.job.scheduled_at) : "")}
@@ -184,17 +182,11 @@ export function RequestsScreen() {
                 onPress={() => router.push({ pathname: "/client/job/[id]", params: { id: jv.job.id } })} />
             </Card>
           </Group>
-        ) : jobOnWeb || pass.label === "ON THE WEBSITE" ? (
-          <Group label={jobOnWeb ? "This job" : "This request"}>
+        ) : pass.label === "ON THE WEBSITE" ? (
+          <Group label="This request">
             <Card>
-              {jv?.job && jobOnWeb ? (
-                <Row icon="briefcase" tone="neutral" title={(jv.proName || "Your pro") + (jv.job.scheduled_at ? " · " + formatWhen(jv.job.scheduled_at) : "")}
-                  sub="This job is paid in stages: open it on freddyfixit.ca to fund, approve or message. Stage payments come to the app next." chevron
-                  onPress={() => void openOnWeb(webJobPath(jv.job.id))} />
-              ) : (
-                <Row icon="briefcase" tone="neutral" title="Open this request on freddyfixit.ca" sub="The website shows every stage." chevron
-                  onPress={() => void openOnWeb("/client-dashboard")} />
-              )}
+              <Row icon="briefcase" tone="neutral" title="Open this request on freddyfixit.ca" sub="The website shows every stage." chevron
+                onPress={() => void openOnWeb("/client-dashboard")} />
             </Card>
           </Group>
         ) : null}

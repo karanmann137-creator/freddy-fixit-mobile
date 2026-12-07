@@ -39,6 +39,7 @@ import { useClientData } from "@/features/client/data";
 import { formatWhen, jobStageRows } from "@/features/client/rules";
 import { openOnWeb, webJobPath } from "@/features/client/web";
 import { openCheckout, pollAfterCheckout, startCheckout } from "@/features/payments/checkout";
+import { ClientMilestonePanel } from "./ClientMilestonePanel";
 import { ensureTermsAccepted } from "@/lib/terms";
 import { AnchorProvider, Anchor, isJobAnchor, useAnchorHost, type JobAnchorId } from "./anchors";
 import { contractBlockedBy, contractCheckFailed, invokeReason, readClientJob, type ClientJob, type ClientJobRead, shownBalance, shownTotal } from "./reads";
@@ -194,7 +195,7 @@ function JobBody({ data, focusParam, reload, reloadClient, patchJob }: {
     }))) return;
     setBusy(what);
     try {
-      const start = await startCheckout(what === "deposit" ? "create-payment-intent" : "create-balance-payment", job.id);
+      const start = await startCheckout(what === "deposit" ? "create-payment-intent" : "create-balance-payment", { job_id: job.id });
       if ("reason" in start) { notify("Payment couldn't start: " + start.reason, "danger"); return; }
       const before = jobFunded(job);
       if ((await openCheckout(start.url)) === "failed") { notify("Couldn't open the checkout. Check your connection and try again.", "danger"); await afterChange(); return; }
@@ -480,11 +481,7 @@ function JobBody({ data, focusParam, reload, reloadClient, patchJob }: {
             <ContractPanel job={job} primary={isPrimary("contract")} onUpdated={() => void afterChange()} />
           </Group>
 
-          {job.is_milestone ? (
-            <Group label="Stage payments">
-              <Card><Row icon="layers" tone="neutral" title="This job is paid in stages" sub="Fund and approve each stage on freddyfixit.ca for now. Stage payments come to the app next." chevron onPress={() => void openOnWeb(webJobPath(job.id))} /></Card>
-            </Group>
-          ) : null}
+          {job.is_milestone ? <ClientMilestonePanel job={job} contractBlocked={contractBlocked} onUpdated={afterChange} /> : null}
 
           {job.payment_status === "disputed" ? (
             <Card style={{ padding: t.s4, marginTop: t.s4, borderColor: rgba(t.warnRgb, 0.35), backgroundColor: rgba(t.warnRgb, 0.08) }}>

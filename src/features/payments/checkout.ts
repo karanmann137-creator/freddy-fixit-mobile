@@ -21,12 +21,15 @@ import * as WebBrowser from "expo-web-browser";
 import { supabase } from "@/lib/supabase";
 import { invokeReason } from "@/features/job/reads";
 
-export type CheckoutFn = "create-payment-intent" | "create-balance-payment";
+export type CheckoutFn = "create-payment-intent" | "create-balance-payment" | "create-milestone-payment";
 
-/** Asks the server for a Checkout URL. The server sets amount, fee and split; the app sends only the job. */
-export async function startCheckout(fn: CheckoutFn, jobId: string): Promise<{ url: string } | { reason: string }> {
+/**
+ * Asks the server for a Checkout URL. The server sets amount, fee and split; the app sends
+ * only WHICH thing is being paid ({ job_id } or { milestone_id }) plus the return enum.
+ */
+export async function startCheckout(fn: CheckoutFn, target: { job_id: string } | { milestone_id: string }): Promise<{ url: string } | { reason: string }> {
   try {
-    const { data, error } = await supabase.functions.invoke(fn, { body: { job_id: jobId, return: "app" } });
+    const { data, error } = await supabase.functions.invoke(fn, { body: { ...target, return: "app" } });
     const reason = await invokeReason(error, data, "Could not start checkout");
     if (reason) return { reason };
     const url = (data as { url?: unknown } | null)?.url;

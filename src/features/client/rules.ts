@@ -36,16 +36,6 @@ export type Read<T> = { kind: "loading" } | { kind: "error" } | { kind: "ok"; va
 
 export type JobView = { job: any | null; proName: string | null; extras: JobExtras };
 
-/**
- * A live job the app can't manage yet: milestone (stage) payments are step 4.9, so
- * a milestone job is handed to the website. Every other job has the job screen.
- */
-export function jobOnWebOnly(job: any | null): boolean {
-  if (!job || !job.is_milestone) return false;
-  if (job.status === "completed" || job.payment_status === "released") return false;
-  return jobIsLive(job) || job.status === "disputed";
-}
-
 // ── "Needs your attention" (web ClientDashboard.tsx:2146) ────────────────────
 // ORDER MATTERS: only the first three render (AttentionCard max={3}), so every row
 // that gates money is pushed FIRST. Same rows, same order, same words as web; each
@@ -134,8 +124,8 @@ export function attentionRows(o: {
 }): AttnRow[] {
   const jv = o.job.kind === "ok" ? o.job.value : null;
   const job = jv?.job ?? null;
-  // A milestone job is on the website (4.9): its stage rows aren't ours to state.
-  const rows: AttnRow[] = job && jv && !jobOnWebOnly(job)
+  // A milestone job gets the same rows web gives it: jobStageRows carries web's !is_milestone guards.
+  const rows: AttnRow[] = job && jv
     ? jobStageRows({ job, gate: jv.extras.gate, repostBlock: jv.extras.repostBlock, releaseNote: o.releaseNote, fee: jv.extras.fee })
     : [];
   // Estimates in, no pro picked yet. A failed bid read adds no row (the card says
@@ -219,12 +209,6 @@ export function passFor(o: { req: any | null; job: Read<JobView>; bids: Read<num
     const meta = [...proMeta];
     if (job.amount) meta.push({ label: "PAID", value: money(job.amount) });
     return { state: "ok", label: "ALL DONE", hero: "This one's wrapped up.", sub: "Nothing outstanding. Post another request whenever you need one.", meta };
-  }
-  // A milestone job: stage payments are on the website until step 4.9.
-  if (jobOnWebOnly(job)) {
-    const meta = [...proMeta];
-    if (job.amount) meta.push({ label: "AGREED", value: money(job.amount) });
-    return { state: "wait", label: "ON THE WEBSITE", hero: "Manage this job's stage payments on freddyfixit.ca for now.", sub: proName + " is on it. Stage payments come to the app in the next update.", meta };
   }
   // A live job whose agreement check FAILED: we can't say "nothing needed" (a failed
   // read is not a signed agreement). Stricter than web, which falls through to BOOKED IN.
