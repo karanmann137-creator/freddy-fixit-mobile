@@ -148,6 +148,17 @@ export async function readClientJob(jobId: string): Promise<ClientJobRead> {
   }
 }
 
+/** Only a reason the SERVER wrote ({ error } in the body), never the SDK's transport message. */
+export async function serverReason(error: unknown, data: unknown): Promise<string | null> {
+  const bodyErr = (data as { error?: unknown } | null)?.error;
+  if (!error) return typeof bodyErr === "string" && bodyErr ? bodyErr : null;
+  try {
+    const j = await (error as { context?: { json?: () => Promise<{ error?: unknown }> } }).context?.json?.();
+    if (typeof j?.error === "string" && j.error) return j.error;
+  } catch { /* not JSON */ }
+  return null;
+}
+
 /** Read the reason off a failed functions.invoke: invoke() drops the body, so it's on error.context. */
 export async function invokeReason(error: unknown, data: unknown, fallback: string): Promise<string | null> {
   const bodyErr = (data as { error?: unknown } | null)?.error;

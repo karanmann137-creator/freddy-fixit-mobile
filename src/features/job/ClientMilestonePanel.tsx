@@ -16,7 +16,7 @@ import { View } from "react-native";
 import { Button, Field, Txt, askConfirm, notify, rgba, useTheme } from "@/kit";
 import { supabase } from "@/lib/supabase";
 import { sendContractCopy, CONTRACT_COPY_FAILED } from "@/lib/contractCopy";
-import { invokeReason } from "./reads";
+import { serverReason } from "./reads";
 import { openCheckout, pollAfterCheckout, startCheckout } from "@/features/payments/checkout";
 import { ErrLine, OkLine, P, Panel, PanelHead, defer } from "@/features/contractor/job/parts";
 
@@ -132,12 +132,17 @@ export function ClientMilestonePanel({ job, contractBlocked, onUpdated }: { job:
       // Approved but not yet paid out: the server's reason if it gave one, else web's wording.
       // reconcile-payouts retries the release either way.
       const FALLBACK = "We approved the stage but couldn't release the payment just now. Pull down to refresh — if it still hasn't gone through, email hello@freddyfixit.ca.";
-      let reason: string | null;
+      // A non-JSON body or a network failure is NOT a reason: the client must still hear that
+      // the approval itself went through (web's fallback), never "non-2xx status code".
+      let failed: string | null = null;
       try {
         const { data, error: rErr } = await supabase.functions.invoke("release-payment", { body: { milestone_id: m.id } });
-        reason = await invokeReason(rErr, data, FALLBACK);
-      } catch { reason = FALLBACK; }
-      if (reason) { await after(); throw new Error(reason); }
+        if (rErr || (data as { error?: unknown } | null)?.error) {
+          const why = await serverReason(rErr, data);
+          failed = why ? "We approved the stage, but the payment couldn't be released yet: " + why : FALLBACK;
+        }
+      } catch { failed = FALLBACK; }
+      if (failed) { await after(); throw new Error(failed); }
       setMsg("Approved — payment released for this stage.");
       await after();
     });
