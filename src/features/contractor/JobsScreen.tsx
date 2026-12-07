@@ -20,7 +20,6 @@ import {
 } from "@/kit";
 import { jobCode } from "@/lib/jobCode";
 import { formatWhen } from "@/features/client/rules";
-import { openOnWeb } from "@/features/client/web";
 import { jobChatHref } from "@/features/chat/routes";
 import { useChatInbox } from "@/features/chat/inbox";
 import { useContractorData } from "./data";
@@ -34,7 +33,7 @@ import {
 /** Where a row's control lives (web's onClick bodies). */
 export function goToRow(a: AttnRow) {
   const act = a.action;
-  if (act.kind === "payouts") return openOnWeb("/contractor-dashboard"); // Stripe Connect in the app is step 5.3 (needs web E2)
+  if (act.kind === "payouts") return router.push("/contractor/account"); // the PAYOUTS card there runs Stripe Connect (5.3)
   if (act.kind === "available") return router.push("/contractor/available");
   if (act.kind === "messages") return router.push("/contractor/messages");
   if (act.kind === "chat") return router.push(jobChatHref("contractor", act.jobId));
@@ -102,7 +101,7 @@ export function JobsScreen() {
         {/* The pass's "ONE STEP LEFT" has no attention row when nothing is won yet: give it its way there. */}
         {payoutsOff && rows.length === 0 && d.contractor?.status === "active" ? (
           <Card style={{ marginTop: t.s5 }}>
-            <Row icon="dollar" tone="neutral" title="Connect your payouts on freddyfixit.ca" sub="Payout setup comes to the app in an upcoming update." chevron onPress={() => openOnWeb("/contractor-dashboard")} />
+            <Row icon="dollar" tone="neutral" title="Connect your payouts" sub="Takes a few minutes with Stripe, from your Account tab." chevron onPress={() => router.push("/contractor/account")} />
           </Card>
         ) : null}
 
