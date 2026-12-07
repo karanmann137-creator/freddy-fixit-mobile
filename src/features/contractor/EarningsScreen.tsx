@@ -10,8 +10,8 @@
 // the data provider), the logged-costs read and the response-time read each say so.
 //
 // Not in the app yet, on purpose: the printable payout statements / earnings summaries /
-// CSV (a browser print flow; the website does them), "My Rewind", and Stripe Connect
-// setup (step 5.3, needs web change E2). Each is an honest website row.
+// CSV (a browser print flow; the website does them) and "My Rewind". Each is an honest
+// website row. Payout setup (5.3) is PayoutsCard, in the app.
 import React, { useEffect, useState } from "react";
 import { View } from "react-native";
 import {
@@ -22,6 +22,7 @@ import { readPricePreview } from "@/features/job/pricePreview";
 import { getCommissionRate } from "@/lib/platformRates";
 import { respShort } from "@/lib/respTime";
 import { openOnWeb } from "@/features/client/web";
+import { PayoutsCard } from "./PayoutsCard";
 import { useContractorData } from "./data";
 import { jobStatusLabel } from "./rules";
 
@@ -242,15 +243,7 @@ export function EarningsScreen() {
       ) : null}
 
       <Group label="PAYOUTS">
-        <Card>
-          {c?.stripe_payouts_enabled ? (
-            <Row icon="check-circle" tone="good" title="Connected" sub="You're set up to receive payouts." />
-          ) : (
-            // Step 5.3 (Stripe Connect in the app) needs web change E2 first.
-            <Row icon="dollar" tone="neutral" title={c?.stripe_account_id ? "Finish payout setup on the website" : "Set up payouts on the website"}
-              sub="Opens freddyfixit.ca. Payout setup comes to the app in an upcoming update." chevron onPress={() => openOnWeb("/contractor-dashboard?tab=earnings")} />
-          )}
-        </Card>
+        <PayoutsCard contractor={c} reload={reload} />
       </Group>
 
       <Group label="FOR YOUR BOOKKEEPING">

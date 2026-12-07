@@ -8,9 +8,10 @@
 //     release-payment is CALLED after it exactly as web does (guard 3, which
 //     409s on !fully_funded); auto_confirm_stale_jobs and reconcile-payouts are
 //     server-side and unread here. No amount is computed for a charge.
-//   · PAYING (deposit, balance, a price top-up) needs web change E2 (checkout
-//     returns to the app). Until then each Pay button opens this job on the
-//     website and says so. The buttons are enabled and disabled for EXACTLY the
+//   · PAYING the deposit and the balance opens the SAME Stripe Checkout web does
+//     (E2: body `return: "app"`, features/payments/checkout.ts). The return URL is
+//     never read; the job row (poll + realtime) is the only proof. A price top-up
+//     (adjust-payment) is not in E2 and still goes to the website. The buttons are enabled and disabled for EXACTLY the
 //     reasons web's are (payGates.ts), and a tap while blocked says why.
 //   · contractBlocked starts TRUE: it is derived from the gate read, and only a
 //     positive contract_signed() clears it. A failed check says "couldn't verify".
@@ -37,6 +38,9 @@ import { Tick, LinkButton } from "@/features/request/pieces";
 import { useClientData } from "@/features/client/data";
 import { formatWhen, jobStageRows } from "@/features/client/rules";
 import { openOnWeb, webJobPath } from "@/features/client/web";
+import { openCheckout, pollAfterCheckout, startCheckout } from "@/features/payments/checkout";
+import { ClientMilestonePanel } from "./ClientMilestonePanel";
+import { ensureTermsAccepted } from "@/lib/terms";
 import { AnchorProvider, Anchor, isJobAnchor, useAnchorHost, type JobAnchorId } from "./anchors";
 import { contractBlockedBy, contractCheckFailed, invokeReason, readClientJob, type ClientJob, type ClientJobRead, shownBalance, shownTotal } from "./reads";
 import { setReleaseNote, useReleaseNote } from "./releaseNotes";
@@ -170,16 +174,41 @@ function JobBody({ data, focusParam, reload, reloadClient, patchJob }: {
   const afterChange = async () => { bumpJobReads(); await reload(); void reloadClient(); };
   const leaveToRequests = async () => { await reloadClient(); if (router.canGoBack()) router.back(); else router.replace("/client"); };
 
-  // ── Paying: on the website until E2. Same gates, same refusals as web's handlers. ──
-  const payOnWeb = async (what: "deposit" | "balance") => {
+  // ── Paying: in-app Checkout (E2). Same gates, same refusals, same order as web's handlers.
+  // The app never shows a charge it computed: Stripe's page shows the amount before anything is paid.
+  const pay = async (what: "deposit" | "balance") => {
     const no = payRefusal(job, contractBlocked, checkFailed, what);
     if (no) {
       notify(no, "danger");
       if (what === "deposit" && !contractBlocked && addressMissing(job)) host.focus("address");
       return;
     }
-    await openOnWeb(webJobPath(job.id));
-    await afterChange(); // the webhook, not the return, is proof of payment: re-read the job
+    // Terms after this action's own gates and before the confirm (web order). False = declined: quiet.
+    if (what === "deposit" && !(await ensureTermsAccepted("pay"))) return;
+    if (!(await askConfirm({
+      title: what === "deposit" ? "Continue to secure checkout?" : "Pay the remaining " + (owed != null ? "$" + owed.toFixed(2) : "balance") + "?",
+      message: what === "deposit"
+        ? "Checkout shows exactly what's due now before you pay. Your payment is held securely and only released to the contractor after you confirm the work is done."
+        : "This is the balance on your job. It's held securely alongside your deposit and only released to your contractor once you confirm the work is done.",
+      confirmLabel: "Continue to checkout",
+      danger: false,
+    }))) return;
+    setBusy(what);
+    try {
+      const start = await startCheckout(what === "deposit" ? "create-payment-intent" : "create-balance-payment", { job_id: job.id });
+      if ("reason" in start) { notify("Payment couldn't start: " + start.reason, "danger"); return; }
+      const before = jobFunded(job);
+      if ((await openCheckout(start.url)) === "failed") { notify("Couldn't open the checkout. Check your connection and try again.", "danger"); await afterChange(); return; }
+      // Proof of payment is the job row (the webhook), never the browser's return.
+      const landed = await pollAfterCheckout(async () => {
+        const r = await readClientJob(job.id);
+        if (r.kind !== "ok") return false;
+        patchJob(r.value.job);
+        return jobFunded(r.value.job) > before + 0.005;
+      });
+      if (landed) notify(what === "deposit" ? "Payment received — your pro is booked in." : "Balance received. Thanks!");
+      await afterChange();
+    } finally { setBusy(null); }
   };
 
   const setAutopay = async (on: boolean) => {
@@ -388,8 +417,8 @@ function JobBody({ data, focusParam, reload, reloadClient, patchJob }: {
       {contractWarn("balance")}
       <PayNote />
       <View style={{ marginTop: t.s3 }}>
-        <Button full variant={isPrimary("balance") ? "primary" : "secondary"} disabled={balanceDisabled(job, contractBlocked)} onPress={() => void payOnWeb("balance")}>
-          {"Pay the remaining " + (owed != null ? "$" + owed.toFixed(2) : "balance") + " on the website"}
+        <Button full variant={isPrimary("balance") ? "primary" : "secondary"} loading={busy === "balance"} disabled={balanceDisabled(job, contractBlocked) || (busy != null && busy !== "balance")} onPress={() => void pay("balance")}>
+          {"Pay the remaining " + (owed != null ? "$" + owed.toFixed(2) : "balance")}
         </Button>
       </View>
     </Card>
@@ -410,7 +439,7 @@ function JobBody({ data, focusParam, reload, reloadClient, patchJob }: {
           {feeText}
         </Txt>
         {total != null ? (
-          <Row icon="dollar" tone="neutral" title={"$" + total.toFixed(2)} sub="Job total incl. service fee. The website shows what's due now and what's due when the work is done before anything is charged." />
+          <Row icon="dollar" tone="neutral" title={"$" + total.toFixed(2)} sub="Job total incl. service fee. Checkout shows what's due now and what's due when the work is done before anything is charged." />
         ) : null}
         {!afterWork ? (
           <Say icon="info" color={rgba(t.muted, 0.8)}>Your pro isn’t dispatched until the deposit is paid. Paying is what books them in and sends them the job — until then the visit isn’t locked. We hold your money the whole time and only release it to the contractor once you’ve confirmed the work is done.</Say>
@@ -422,8 +451,8 @@ function JobBody({ data, focusParam, reload, reloadClient, patchJob }: {
         </View>
         <PayNote />
         <View style={{ marginTop: t.s3 }}>
-          <Button full variant={isPrimary("deposit") ? "primary" : "secondary"} disabled={depositDisabled(job, contractBlocked)} onPress={() => void payOnWeb("deposit")}>
-            {job.payment_status === "processing" ? "Start a new payment on the website" : afterWork ? "Pay for the job on the website" : "Pay the deposit on the website"}
+          <Button full variant={isPrimary("deposit") ? "primary" : "secondary"} loading={busy === "deposit"} disabled={depositDisabled(job, contractBlocked) || (busy != null && busy !== "deposit")} onPress={() => void pay("deposit")}>
+            {job.payment_status === "processing" ? "Start a new payment" : afterWork ? "Pay for the job" : "Pay the deposit"}
           </Button>
         </View>
       </View>
@@ -452,11 +481,7 @@ function JobBody({ data, focusParam, reload, reloadClient, patchJob }: {
             <ContractPanel job={job} primary={isPrimary("contract")} onUpdated={() => void afterChange()} />
           </Group>
 
-          {job.is_milestone ? (
-            <Group label="Stage payments">
-              <Card><Row icon="layers" tone="neutral" title="This job is paid in stages" sub="Fund and approve each stage on freddyfixit.ca for now. Stage payments come to the app next." chevron onPress={() => void openOnWeb(webJobPath(job.id))} /></Card>
-            </Group>
-          ) : null}
+          {job.is_milestone ? <ClientMilestonePanel job={job} contractBlocked={contractBlocked} onUpdated={afterChange} /> : null}
 
           {job.payment_status === "disputed" ? (
             <Card style={{ padding: t.s4, marginTop: t.s4, borderColor: rgba(t.warnRgb, 0.35), backgroundColor: rgba(t.warnRgb, 0.08) }}>
@@ -680,10 +705,10 @@ function JobBody({ data, focusParam, reload, reloadClient, patchJob }: {
   );
 }
 
-/** Until web change E2, checkout happens on the website. Said once, next to every Pay button. */
+/** Said once, next to every Pay button: where the person is about to go, and how they get back. */
 function PayNote() {
   const { t } = useTheme();
-  return <Txt size={0.78} lh={1.5} color={rgba(t.muted, 0.65)} style={{ marginTop: t.s3 }}>Paying in the app comes in an update. For now this opens your job on freddyfixit.ca, where you sign in and pay securely.</Txt>;
+  return <Txt size={0.78} lh={1.5} color={rgba(t.muted, 0.65)} style={{ marginTop: t.s3 }}>Opens Stripe’s secure checkout. When you’re done, tap Done to come back — this job updates once your payment is confirmed.</Txt>;
 }
 
 function Say({ icon, color, bold, children }: { icon: IconName; color: string; bold?: boolean; children: React.ReactNode }) {

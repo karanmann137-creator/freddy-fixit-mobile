@@ -11,7 +11,7 @@
 //     files (pages/contractor/shared.tsx, components/ContractorProfileCompletion.tsx), not
 //     in a synced src/lib module, so copying them here would be a second copy of a rule.
 //     Until they move to src/lib the row below opens the website, which can answer.
-//   - Payout setup (Stripe Connect, step 5.3) needs web change E2: a website handoff.
+//   - Payout setup (Stripe Connect, step 5.3): PayoutsCard, Stripe onboarding in the in-app browser (E2).
 //   - Delete account: website handoff (needs a web edge change, step 4.18).
 import React, { useState, useRef } from "react";
 import { Image, Linking, Pressable, View } from "react-native";
@@ -29,6 +29,7 @@ import { SCALE_LABELS, TEXT_SCALES, setTextScale, setTheme, type Theme } from "@
 import { signOut } from "@/features/auth/flow";
 import { uploadImage } from "@/platform/upload";
 import { openOnWeb } from "@/features/client/web";
+import { PayoutsCard } from "./PayoutsCard";
 import { TwoStepCard } from "@/features/client/TwoStepCard";
 import { useContractorData } from "./data";
 import { contractorNav, navCounts } from "./rules";
@@ -459,7 +460,6 @@ export function AccountScreen() {
     const subject = encodeURIComponent("Bug report: Freddy Fix It");
     Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=${subject}`).catch(() => notify(`Couldn't open your email app. Write to ${SUPPORT_EMAIL}.`, "danger"));
   };
-  const payoutsOn = !!d.contractor?.stripe_payouts_enabled;
 
   return (
     <Screen onRefresh={reload}>
@@ -481,15 +481,7 @@ export function AccountScreen() {
       <Group label="AVAILABILITY"><AvailabilityCard contractor={d.contractor} userId={d.userId} /></Group>
 
       <Group label="PAYOUTS">
-        <Card>
-          {payoutsOn ? (
-            <Row icon="check-circle" tone="good" title="Connected" sub="You're set up to receive payouts." />
-          ) : (
-            // Step 5.3 (Stripe Connect in the app) needs web change E2 first. Until then the website does it.
-            <Row icon="dollar" tone="neutral" title={d.contractor?.stripe_account_id ? "Finish payout setup on the website" : "Set up payouts on the website"}
-              sub="Opens freddyfixit.ca. Payout setup comes to the app in an upcoming update." chevron onPress={() => openOnWeb(PROFILE_ON_WEB)} />
-          )}
-        </Card>
+        <PayoutsCard contractor={d.contractor} reload={reload} />
       </Group>
 
       <Group label="MORE">

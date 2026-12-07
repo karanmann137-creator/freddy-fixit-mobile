@@ -42,7 +42,7 @@ export const A_PRICE = "ffp-price";
 
 /** The four places an attention row can send the pro (web's onClick bodies). */
 export type AttnAction =
-  | { kind: "payouts" }                              // web setupPayouts(): website until E2 (PLAN 5.3)
+  | { kind: "payouts" }                              // web setupPayouts(): the Account tab's PayoutsCard (PLAN 5.3)
   | { kind: "job"; jobId: string; anchor: string }   // web focusJobAnchor(job, anchor)
   | { kind: "available" }                            // web setActiveTab("available")
   | { kind: "chat"; jobId: string }                  // web: re-open the chat-time prompt / open the conversation
