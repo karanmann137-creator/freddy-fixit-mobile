@@ -14,12 +14,12 @@
 //   - Payout setup (Stripe Connect, step 5.3): PayoutsCard, Stripe onboarding in the in-app browser (E2).
 //   - Delete account: website handoff (needs a web edge change, step 4.18).
 import React, { useState, useRef } from "react";
-import { Image, Linking, Pressable, View } from "react-native";
+import { Image, Linking, View } from "react-native";
 import { router } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
 import { randomUUID } from "expo-crypto";
 import {
-  Button, Card, DeadEnd, Field, FormNote, Group, Ic, Pill, Row, Screen, ScreenHeader, SkRow, Txt, askConfirm, notify, rgba, ui, useDelayed, useTheme,
+  Button, Card, DeadEnd, Field, FormNote, Group, Ic, Pill, Row, Screen, ScreenHeader, SkRow, Txt, askConfirm, notify, rgba, ui, useDelayed, useTheme, PressableScale,
 } from "@/kit";
 import { supabase } from "@/lib/supabase";
 import type { TablesUpdate } from "@/lib/database.types";
@@ -173,13 +173,13 @@ function FactsCard({ contractor, userId }: { contractor: any; userId: string }) 
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: t.s2 }}>
             {specialties.filter((s) => s !== "Other").map((s) => <Pill key={s} tone="neutral">{s}</Pill>)}
           </View>
-          <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: other, disabled: busy }} disabled={busy} onPress={() => void toggleOther(!other)}
+          <PressableScale haptic="select" accessibilityRole="checkbox" accessibilityState={{ checked: other, disabled: busy }} disabled={busy} onPress={() => void toggleOther(!other)}
             style={{ flexDirection: "row", alignItems: "center", gap: t.s3, minHeight: t.hCtl }}>
             <View style={{ width: ui.tick, height: ui.tick, borderRadius: t.r1, borderWidth: t.hairW, borderColor: other ? t.text : t.hair, alignItems: "center", justifyContent: "center", backgroundColor: other ? rgba(t.fg, 0.1) : "transparent" }}>
               {other ? <Ic name="check" size={ui.icon.sm} color={t.text} /> : null}
             </View>
             <Txt size={0.9} style={{ flex: 1 }}>Also send me jobs outside my specialties</Txt>
-          </Pressable>
+          </PressableScale>
         </View>
       ) : null}
       {area.length > 0 ? (
@@ -319,9 +319,9 @@ function PortfolioCard({ contractor, portfolio, portfolioFailed, userId, reload 
                 <View style={{ flex: 1, paddingVertical: t.s2, paddingRight: t.s2 }}>
                   {item.title ? <Txt variant="bodyMedium" size={0.88}>{item.title}</Txt> : null}
                   {item.description ? <Txt size={0.78} color={rgba(t.muted, 0.8)} numberOfLines={2}>{item.description}</Txt> : null}
-                  <Pressable accessibilityRole="button" accessibilityLabel={"Remove " + (item.title || "this photo")} onPress={() => void remove(item)} style={{ minHeight: t.hCtl, justifyContent: "center" }}>
+                  <PressableScale accessibilityRole="button" accessibilityLabel={"Remove " + (item.title || "this photo")} onPress={() => void remove(item)} style={{ minHeight: t.hCtl, justifyContent: "center" }}>
                     <Txt size={0.82} color={t.danger}>Remove</Txt>
-                  </Pressable>
+                  </PressableScale>
                 </View>
               </View>
             ))}
@@ -346,11 +346,11 @@ function PortfolioCard({ contractor, portfolio, portfolioFailed, userId, reload 
 function DayChip({ on, label, onPress }: { on: boolean; label: string; onPress: () => void }) {
   const { t } = useTheme();
   return (
-    <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={label} onPress={onPress}
+    <PressableScale haptic="select" accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={label} onPress={onPress}
       style={{ minHeight: t.hCtl, minWidth: t.hCtl, paddingHorizontal: t.s3, alignItems: "center", justifyContent: "center", borderRadius: ui.pill, borderWidth: t.hairW,
         borderColor: on ? t.text : t.hair, backgroundColor: on ? rgba(t.fg, 0.1) : rgba(t.fg, 0.04) }}>
       <Txt variant={on ? "bodyMedium" : "body"} size={0.85} color={on ? t.text : rgba(t.muted, 0.95)}>{label}</Txt>
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -422,10 +422,10 @@ function TimeRow({ label, value, options, onChange }: { label: string; value: st
   const i = Math.max(0, options.findIndex((o) => o.value === value));
   const step = (d: number) => { const n = options[i + d]; if (n) onChange(n.value); };
   const btn = (txt: string, d: number, name: string) => (
-    <Pressable accessibilityRole="button" accessibilityLabel={name} disabled={!options[i + d]} onPress={() => step(d)}
+    <PressableScale haptic="select" accessibilityRole="button" accessibilityLabel={name} disabled={!options[i + d]} onPress={() => step(d)}
       style={{ width: t.hCtl, height: t.hCtl, borderRadius: t.r3, alignItems: "center", justifyContent: "center", borderWidth: t.hairW, borderColor: t.hair, backgroundColor: rgba(t.fg, 0.04), opacity: options[i + d] ? 1 : 0.4 }}>
       <Txt variant="bodyMedium" size={1.1}>{txt}</Txt>
-    </Pressable>
+    </PressableScale>
   );
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: t.s3 }}>

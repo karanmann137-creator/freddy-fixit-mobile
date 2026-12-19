@@ -4,9 +4,9 @@
 // like nothing was uploaded. With neither photo uploaded the client sees nothing
 // (web: two empty boxes look broken).
 import React, { useEffect, useState } from "react";
-import { Image, Pressable, View } from "react-native";
+import { Image, View } from "react-native";
 import * as WebBrowser from "expo-web-browser";
-import { Ic, Txt, rgba, ui, useTheme } from "@/kit";
+import { Ic, Txt, rgba, ui, useTheme, PressableScale } from "@/kit";
 import { supabase } from "@/lib/supabase";
 
 type Kind = "before" | "after";
@@ -49,16 +49,16 @@ export function JobPhotos({ job }: { job: any }) {
           {p ? <Ic name="check-circle" size={ui.icon.sm} color={t.success} /> : null}
         </View>
         {url ? (
-          <Pressable onPress={() => { WebBrowser.openBrowserAsync(url).catch(() => {}); /* the inline photo is still shown */ }} accessibilityRole="imagebutton" accessibilityLabel={"Open the " + label.toLowerCase() + " photo"}>
+          <PressableScale onPress={() => { WebBrowser.openBrowserAsync(url).catch(() => {}); /* the inline photo is still shown */ }} accessibilityRole="imagebutton" accessibilityLabel={"Open the " + label.toLowerCase() + " photo"}>
             <Image source={{ uri: url }} resizeMode="cover" accessibilityIgnoresInvertColors style={{ width: "100%", height: ui.photoPreview, borderRadius: t.r2 }} />
-          </Pressable>
+          </PressableScale>
         ) : p && failed[p] ? (
           <View style={[box, { borderStyle: "dashed", gap: t.s1 }]}>
             <Txt size={0.76} color={rgba(t.muted, 0.65)} style={{ textAlign: "center" }}>The photo is saved, but we couldn’t load it just now.</Txt>
-            <Pressable onPress={() => { setFailed((f) => { const n = { ...f }; delete n[p]; return n; }); setTick((x) => x + 1); }}
+            <PressableScale onPress={() => { setFailed((f) => { const n = { ...f }; delete n[p]; return n; }); setTick((x) => x + 1); }}
               accessibilityRole="button" hitSlop={t.s3} style={{ minHeight: t.hCtl, justifyContent: "center" }}>
               <Txt variant="bodyBold" size={0.78} color={t.text} style={{ textDecorationLine: "underline" }}>Try again</Txt>
-            </Pressable>
+            </PressableScale>
           </View>
         ) : p ? (
           <View style={[box, { backgroundColor: rgba(t.fg, 0.05) }]} />

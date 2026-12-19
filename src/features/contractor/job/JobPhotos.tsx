@@ -8,10 +8,10 @@
 // never throws. A photo that is saved but whose signed URL can't be made says so
 // with a Try again: it is never shown as "not uploaded" (failed read ≠ empty).
 import React, { useEffect, useState } from "react";
-import { Image, Pressable, View } from "react-native";
+import { Image, View } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import * as Crypto from "expo-crypto";
-import { Ic, Txt, rgba, ui, useTheme } from "@/kit";
+import { Ic, Txt, rgba, ui, useTheme, PressableScale } from "@/kit";
 import { supabase } from "@/lib/supabase";
 import { beforeRequired, photosMissing } from "@/lib/jobRules";
 import type { UploadAsset } from "@/lib/imageCompress";
@@ -111,12 +111,12 @@ export function JobPhotos({ job, onSaved, onError }: { job: any; onSaved: () => 
         ) : p ? (
           <View style={[tileStyle, { backgroundColor: rgba(t.fg, 0.05) }]} />
         ) : (
-          <Pressable accessibilityRole="button" accessibilityLabel={"Add the " + kind + " photo"} disabled={busy !== null} onPress={() => void pick(kind, false)}
+          <PressableScale accessibilityRole="button" accessibilityLabel={"Add the " + kind + " photo"} disabled={busy !== null} onPress={() => void pick(kind, false)}
             style={[tileStyle, { borderWidth: ui.line, borderStyle: "dashed", borderColor: optional ? rgba(t.fg, 0.18) : rgba(t.accentRgb, 0.45), backgroundColor: optional ? rgba(t.fg, 0.03) : rgba(t.accentRgb, 0.07) }]}>
             <Ic name="camera" size={ui.icon.xl} color={t.accent500} />
             <Txt size={0.82} variant="bodyMedium">{busy === kind ? "Uploading…" : "Choose photo"}</Txt>
             <Txt size={0.7} color={rgba(t.muted, 0.6)} style={{ textAlign: "center" }}>{hint}</Txt>
-          </Pressable>
+          </PressableScale>
         )}
         <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: t.s3 }}>
           <LinkButton onPress={() => { if (busy === null) void pick(kind, true); }}>{busy === kind ? "Uploading…" : "Take photo"}</LinkButton>

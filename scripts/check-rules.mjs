@@ -40,6 +40,8 @@ const LINE_RULES = [ // run on the comment-blanked text, line by line
     test: (l) => /\bestimateJob(Total|Balance)\(/.test(l) },
   { rule: "PLAN §0 (owner 2026-11-27): price previews come from price_preview (features/job/pricePreview.ts); no priceChangeMath and no local commission maths in the app",
     test: (l) => /\bpriceChangeMath\(|\(1\s*-\s*(commission|rate)\)\s*\*|\*\s*\(1\s*-\s*(commission|rate)\)|\.funded\s*-\s*\w+\.newTotal/.test(l) },
+  { rule: "Use PressableScale (kit), not a raw Pressable: every tap gets the same press scale, spring and haptic",
+    test: (l) => /<Pressable[\s>]/.test(l), skip: (rel) => !/^src\/(features|app)\//.test(rel) },
   { rule: "A realtime channel needs a fresh topic (+ nextTopic()): supabase-js hands back a channel still leaving, which silently receives nothing",
     test: (l) => /supabase\.channel\(/.test(l) && !/nextTopic\(\)/.test(l) },
 ];
@@ -55,7 +57,7 @@ const words = (id) => id.replace(/([a-z0-9])([A-Z])/g, "$1 $2").toLowerCase().sp
 // Kit sizes: a non-zero number literal as a style value, JSX prop or default param in src/kit.
 // These keys are not sizes, so numbers are fine there. <Txt size> is a rem type scale.
 const NOT_A_SIZE = new Set(["flex", "flexGrow", "flexShrink", "opacity", "zIndex", "shadowOpacity", "aspectRatio",
-  "numberOfLines", "duration", "delay", "ms", "after", "stopOpacity", "scale", "rotate", "lh", "ls", "damping", "stiffness", "mass", "max", "lines"]);
+  "numberOfLines", "duration", "delay", "ms", "after", "stopOpacity", "scale", "rotate", "lh", "ls", "damping", "dampingRatio", "stiffness", "mass", "max", "lines", "scaleLarge", "initialNumToRender", "windowSize"]);
 
 // ---------------------------------------------------------------- per file
 const files = walkDir(SRC)
@@ -163,6 +165,13 @@ for (const f of files) {
 // "if this line vanished, would anything error?" If not, it belongs here).
 // Counted on comment-blanked text, so a commented-out mount doesn't count. Grows per phase.
 const MOUNTS = [
+  // Motion pass (2026-12-19): each of these failing would error nowhere, only feel worse.
+  { file: "src/kit/Toast.tsx", needle: "haptic.success()", min: 1, why: "a confirmation toast is the success haptic for every operation in the app" },
+  { file: "src/kit/Toast.tsx", needle: "haptic.error()", min: 1, why: "a failure toast is the error haptic for every operation in the app" },
+  { file: "src/kit/Button.tsx", needle: "haptic.tap()", min: 1, why: "the primary button's commit haptic" },
+  { file: "src/features/contractor/AvailableScreen.tsx", needle: "<Card animate={false}>", min: 1, why: "a Card in a virtualised row replays its fade on every scroll (recycled rows)" },
+  { file: "src/app/_layout.tsx", needle: 'reduceMotion ? "fade"', min: 1, why: "reduced motion swaps the screen slide for a fade" },
+  { file: "app.json", needle: "CADisableMinimumFrameDurationOnPhone", min: 1, why: "without it iPhone ProMotion caps app animations at 60fps" },
   { file: "src/app/_layout.tsx", needle: "SplashScreen.hideAsync", min: 1, why: "without it the app sits on the splash forever, with no error" },
   { file: "src/app/_layout.tsx", needle: "fontError", min: 1, why: "a font that fails to load must not hold the splash" },
   { file: "src/app/_layout.tsx", needle: "<ConfirmHost", min: 1, why: "without it every askConfirm() resolves false: Pay/Delete buttons silently do nothing" },

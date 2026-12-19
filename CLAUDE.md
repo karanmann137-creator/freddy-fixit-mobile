@@ -20,6 +20,7 @@ goes into an RPC or edge function first, then both clients call it.
 - **Money:** the app never computes a charge, fee or payout. Pay gates mirror web (PLAN §6.3). "Held securely", never "escrow".
 - **Uploads:** `compressImage()` first; every failure path returns the original.
 - **Kit:** every colour/size from `useTheme().t`, or `ui` in `kit/theme.tsx` for fixed component shapes copied from web CSS. Orange means "it's on you"; at most one orange call to action (`primary` Button) per screen. 48dp touch targets.
+- **Motion:** every tap goes through `PressableScale` (or `Button`); springs, fades and haptics come from `kit/motion.ts`. A list that can grow without limit uses `ListScreen` (virtualised), and its rows never use `entering`. Vendored skills in `.claude/skills` (animate-expo, react-native-best-practices) guide motion; this file wins where they differ.
 - **Backward compatibility (new, app-only):** shipped apps run old JavaScript for weeks. An RPC may gain a parameter only with a DEFAULT. Never rename or remove a column, argument or field a shipped build reads until `min_app_version` passes it (PLAN §0).
 
 ## Shared code: `src/lib` and `database.types.ts`

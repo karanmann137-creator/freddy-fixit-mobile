@@ -4,8 +4,8 @@
 //                    RespondToClaim.tsx, inline (respond_to_dispute, same paths)
 //   · ScheduleField — port of web components/ScheduleField.tsx on the CALGARY clock
 import React, { useEffect, useState } from "react";
-import { Image, Pressable, View } from "react-native";
-import { Button, Card, Field, Group, Ic, Stepper, Txt, rgba, ui, useTheme, type StepState } from "@/kit";
+import { Image, View } from "react-native";
+import { Button, Card, Field, Group, Ic, Stepper, Txt, rgba, ui, useTheme, type StepState, PressableScale } from "@/kit";
 import { supabase } from "@/lib/supabase";
 import { jobFullyFunded } from "@/lib/jobFunding";
 import type { UploadAsset } from "@/lib/imageCompress";
@@ -240,13 +240,13 @@ export function ScheduleField({ value, onChange }: { value: string; onChange: (v
               const past = k < today.key;
               const sel = k === dayKey;
               return (
-                <Pressable key={k} disabled={past} onPress={() => emit({ key: k })} accessibilityRole="button" accessibilityState={{ selected: sel, disabled: past }}
+                <PressableScale haptic="select" key={k} disabled={past} onPress={() => emit({ key: k })} accessibilityRole="button" accessibilityState={{ selected: sel, disabled: past }}
                   accessibilityLabel={k} hitSlop={{ left: t.s1, right: t.s1 }}
                   style={{ flex: 1, minWidth: 0, minHeight: t.hCtl, alignItems: "center", justifyContent: "center", borderRadius: t.r2,
                     backgroundColor: sel ? rgba(t.fg, 0.16) : past ? "transparent" : rgba(t.fg, 0.05),
                     borderWidth: k === today.key || sel ? ui.line : 0, borderColor: sel ? t.text : rgba(t.fg, 0.3) }}>
                   <Txt size={0.84} variant={sel ? "bodyBold" : "body"} color={past ? rgba(t.muted, 0.25) : t.text}>{d}</Txt>
-                </Pressable>
+                </PressableScale>
               );
             })}
           </View>

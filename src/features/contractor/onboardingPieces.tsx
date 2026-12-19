@@ -1,9 +1,9 @@
 // The pieces only contractor onboarding needs (PLAN 5.2). Ports of the web inputs
 // named beside each; the words are web's. No business rules here.
 import React, { useState } from "react";
-import { Image, Pressable, View } from "react-native";
+import { Image, View } from "react-native";
 import * as ImagePicker from "expo-image-picker";
-import { BottomSheet, Ic, Txt, rgba, ui, useTheme } from "@/kit";
+import { BottomSheet, Ic, Txt, rgba, ui, useTheme, PressableScale } from "@/kit";
 import { TIME_OPTIONS } from "@/lib/availability";
 import type { UploadAsset } from "@/lib/imageCompress";
 import { ChoiceRow, LinkButton } from "@/features/request/pieces";
@@ -39,14 +39,14 @@ export function DocSlot({ label, asset, onPick, onRemove, onError, maxBytes, too
   const run = async (camera: boolean) => { const a = await pick(camera, maxBytes, tooBig, onError); if (a) onPick(a); };
   return (
     <View>
-      <Pressable onPress={() => void run(false)} accessibilityRole="button" accessibilityLabel={asset ? `${label}: added. Choose a different one` : `Add ${label}`}
+      <PressableScale onPress={() => void run(false)} accessibilityRole="button" accessibilityLabel={asset ? `${label}: added. Choose a different one` : `Add ${label}`}
         style={{ minHeight: t.hCtl, flexDirection: "row", alignItems: "center", gap: t.s3, paddingVertical: t.s3, paddingHorizontal: t.s4, borderRadius: t.r2,
           borderWidth: t.hairW, borderColor: asset ? rgba(t.accentRgb, 0.4) : rgba(t.fg, 0.1), backgroundColor: asset ? rgba(t.accentRgb, 0.08) : rgba(t.fg, 0.04) }}>
         <Ic name={asset ? "check-circle" : "download"} size={ui.icon.md} color={asset ? t.success : rgba(t.muted, 0.6)} rotate={asset ? undefined : 180} />
         <Txt size={0.88} color={asset ? t.text : rgba(t.muted, 0.7)} numberOfLines={1} style={{ flex: 1, minWidth: 0 }}>
           {asset ? (asset.fileName || "Photo added") : "Choose a photo of it (max 10MB)"}
         </Txt>
-      </Pressable>
+      </PressableScale>
       <View style={{ flexDirection: "row", gap: t.s5 }}>
         <LinkButton onPress={() => void run(true)}>Take a photo</LinkButton>
         {asset ? <LinkButton onPress={onRemove}>Remove</LinkButton> : null}
@@ -63,7 +63,7 @@ export function AvatarPicker({ asset, onPick, onRemove, onError, maxBytes, tooBi
   const run = async (camera: boolean) => { const a = await pick(camera, maxBytes, tooBig, onError); if (a) onPick(a); };
   return (
     <View>
-      <Pressable onPress={() => void run(false)} accessibilityRole="button" accessibilityLabel={asset ? "Choose a different photo" : "Choose a profile photo"}
+      <PressableScale onPress={() => void run(false)} accessibilityRole="button" accessibilityLabel={asset ? "Choose a different photo" : "Choose a profile photo"}
         style={{ alignItems: "center", gap: t.s3, paddingVertical: t.s5, paddingHorizontal: t.s4, borderRadius: t.r3,
           borderWidth: ui.edge, borderStyle: "dashed", borderColor: asset ? rgba(t.accentRgb, 0.55) : rgba(t.fg, 0.12) }}>
         {asset ? (
@@ -74,7 +74,7 @@ export function AvatarPicker({ asset, onPick, onRemove, onError, maxBytes, tooBi
         )}
         <Txt size={0.88} color={rgba(t.muted, 0.7)}>Pros with a photo get picked more often</Txt>
         <Txt variant="bodyMedium" size={0.88}>{asset ? "Tap to choose a different one" : "Choose a photo"}</Txt>
-      </Pressable>
+      </PressableScale>
       <View style={{ flexDirection: "row", gap: t.s5 }}>
         <LinkButton onPress={() => void run(true)}>Take a photo</LinkButton>
         {asset ? <LinkButton onPress={onRemove}>Remove photo</LinkButton> : null}
@@ -90,12 +90,12 @@ export function TimeSelect({ label, value, onChange }: { label: string; value: s
   const shown = TIME_OPTIONS.find((o) => o.value === value)?.label ?? value;
   return (
     <>
-      <Pressable onPress={() => setOpen(true)} accessibilityRole="button" accessibilityLabel={`${label}: ${shown}. Change`}
+      <PressableScale onPress={() => setOpen(true)} accessibilityRole="button" accessibilityLabel={`${label}: ${shown}. Change`}
         style={{ flex: 1, minHeight: t.hCtl, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: t.s4,
           borderRadius: t.r2, borderWidth: t.hairW, borderColor: rgba(t.fg, 0.12), backgroundColor: rgba(t.fg, 0.06) }}>
         <Txt>{shown}</Txt>
         <Ic name="chevron-down" size={ui.icon.md} color={rgba(t.muted, 0.7)} />
-      </Pressable>
+      </PressableScale>
       <BottomSheet open={open} onClose={() => setOpen(false)} label={label}>
         <Txt variant="label" size={1.3} ls={0.04} accessibilityRole="header" style={{ marginBottom: t.s3 }}>{label}</Txt>
         {TIME_OPTIONS.map((o) => (

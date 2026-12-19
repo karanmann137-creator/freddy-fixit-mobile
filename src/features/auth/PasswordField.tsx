@@ -5,8 +5,8 @@
 // an unreachable HIBP is "not breached" (web rule). Every keystroke clears the
 // flag first, so a submit can never be blocked on a stale answer.
 import React, { useEffect, useRef, useState } from "react";
-import { Pressable, View } from "react-native";
-import { Field, Ic, Txt, rgba, ui, useTheme } from "@/kit";
+import { View } from "react-native";
+import { Field, Ic, Txt, rgba, ui, useTheme, PressableScale } from "@/kit";
 import { checkPwned, formatBreachCount, scorePassword } from "@/lib/passwordStrength";
 
 export function PasswordField({ label = "Password", value, onChangeText, meter, onBreachChange, error, newPassword, onSubmitEditing }: {
@@ -57,10 +57,10 @@ export function PasswordField({ label = "Password", value, onChangeText, meter, 
         onSubmitEditing={onSubmitEditing}
         error={error}
         right={
-          <Pressable onPress={() => setShow((v) => !v)} accessibilityRole="button" accessibilityLabel={show ? "Hide password" : "Show password"}
+          <PressableScale onPress={() => setShow((v) => !v)} accessibilityRole="button" accessibilityLabel={show ? "Hide password" : "Show password"}
             style={{ width: t.hCtl, height: t.hCtl, alignItems: "center", justifyContent: "center" }}>
             <Ic name={show ? "eye-off" : "eye"} size={ui.icon.lg} color={rgba(t.muted, 0.8)} />
-          </Pressable>
+          </PressableScale>
         }
       />
       {st && (

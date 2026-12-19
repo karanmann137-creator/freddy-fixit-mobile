@@ -22,13 +22,14 @@ import { UpdateGate } from "@/features/update/UpdateGate";
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 function Shell() {
-  const { t, scheme } = useTheme();
+  const { t, scheme, reduceMotion } = useTheme();
   return (
     <>
       <StatusBar style={scheme === "dark" ? "light" : "dark"} />
       {/* D3: a build below min_app_version gets the update wall instead of half-working screens. Fails open. */}
       <UpdateGate>
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.bg } }} />
+        {/* Native push transitions (never rebuilt in JS); reduced motion swaps the slide for a fade. */}
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.bg }, animation: reduceMotion ? "fade" : "default" }} />
       </UpdateGate>
       {/* Mounted once, here, so no screen can forget them (web: a missing ConfirmDialog hung the button forever). */}
       <ConfirmHost />

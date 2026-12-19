@@ -9,9 +9,9 @@
 // "no conversations". Here any failed half with nothing to show is the error state,
 // and a failed half beside a working one says so above the list.
 import React from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 import { router } from "expo-router";
-import { Button, Card, Ic, Pill, Row, Screen, ScreenHeader, SkRow, Txt, rgba, ui, useDelayed, useTheme } from "@/kit";
+import { Button, Card, Ic, Pill, Row, ListScreen, ScreenHeader, SkRow, Txt, rgba, ui, useDelayed, useTheme, PressableScale } from "@/kit";
 import { conversationKey, inboxTime, type Conversation } from "@/lib/chatUnread";
 import { useChatInbox } from "./inbox";
 import { initials, partyName } from "./webChat";
@@ -36,10 +36,18 @@ export function InboxScreen() {
 
   const failedBranch = inbox.error || (rows.length === 0 && inbox.partial);
 
+  const listed = !inbox.loading && !failedBranch ? rows : [];
   return (
-    <Screen onRefresh={inbox.refresh}>
-      <ScreenHeader title="Messages" back={false} />
-      {inbox.loading ? (
+    <ListScreen
+      onRefresh={inbox.refresh}
+      data={listed}
+      keyExtractor={conversationKey}
+      renderItem={({ item, index }) => (
+        <View style={{ marginTop: index === 0 && !inbox.partial ? t.s3 : t.s2 }}>
+          <InboxRow c={item} meId={meId} onPress={() => open(item)} />
+        </View>
+      )}
+      footer={inbox.loading ? (
         showSkeleton ? <View style={{ paddingTop: t.s4, gap: t.s4 }} accessibilityLabel="Loading your messages"><SkRow /><SkRow /><SkRow /></View> : null
       ) : failedBranch ? (
         <View style={{ marginTop: t.s4, gap: t.s3 }}>
@@ -56,17 +64,15 @@ export function InboxScreen() {
             Questions before anyone is hired, and everything once a job is underway, all land here — messages, photos, running late.
           </Txt>
         </View>
-      ) : (
-        <View style={{ marginTop: t.s3, gap: t.s2 }}>
-          {inbox.partial ? (
-            <Txt size={0.8} color={t.warn} onPress={() => void inbox.refresh()} style={{ marginBottom: t.s1 }}>
-              Some conversations couldn&apos;t load. Tap to try again.
-            </Txt>
-          ) : null}
-          {rows.map((c) => <InboxRow key={conversationKey(c)} c={c} meId={meId} onPress={() => open(c)} />)}
-        </View>
-      )}
-    </Screen>
+      ) : null}
+    >
+      <ScreenHeader title="Messages" back={false} />
+      {listed.length > 0 && inbox.partial ? (
+        <Txt size={0.8} color={t.warn} onPress={() => void inbox.refresh()} style={{ marginTop: t.s3, marginBottom: t.s1 }}>
+          Some conversations couldn&apos;t load. Tap to try again.
+        </Txt>
+      ) : null}
+    </ListScreen>
   );
 }
 
@@ -82,7 +88,7 @@ function InboxRow({ c, meId, onPress }: { c: Conversation; meId: string | null; 
     : "No messages yet — say hello";
   const badge = c.unread > 9 ? "9+" : String(c.unread);
   return (
-    <Pressable onPress={onPress} accessibilityRole="button"
+    <PressableScale size="large" onPress={onPress} accessibilityRole="button"
       accessibilityLabel={name + (unread ? ", " + c.unread + " unread" : "") + ". " + snippet}
       style={({ pressed }) => ({ flexDirection: "row", alignItems: "flex-start", gap: t.s3, minHeight: t.hCtl, padding: t.s3, borderRadius: t.r3,
         backgroundColor: unread ? rgba(t.accentRgb, 0.08) : t.cardBg, borderWidth: ui.line, borderColor: unread ? rgba(t.accentRgb, 0.18) : t.cardBorder, opacity: pressed ? 0.85 : 1 })}>
@@ -113,6 +119,6 @@ function InboxRow({ c, meId, onPress }: { c: Conversation; meId: string | null; 
           <Txt variant="bodyBold" size={0.7} color="#fff" /* rule-ok: web badge text is white */>{badge}</Txt>
         </View>
       ) : null}
-    </Pressable>
+    </PressableScale>
   );
 }

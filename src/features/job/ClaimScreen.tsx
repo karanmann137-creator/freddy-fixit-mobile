@@ -12,10 +12,10 @@
 // MONEY: calls open_dispute only. Touches none of the four payout guards (a
 // disputed job is excluded from payout server-side).
 import React, { useState } from "react";
-import { Image, Pressable, View } from "react-native";
+import { Image, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
-import { Button, Card, Field, FormNote, Ic, Screen, ScreenHeader, Txt, notify, rgba, ui, useTheme } from "@/kit";
+import { Button, Card, Field, FormNote, Ic, Screen, ScreenHeader, Txt, notify, rgba, ui, useTheme, PressableScale } from "@/kit";
 import { supabase } from "@/lib/supabase";
 import { readAuthUser } from "@/lib/authRead";
 import type { UploadAsset } from "@/lib/imageCompress";
@@ -123,10 +123,10 @@ export function ClaimScreen() {
         {photos.map((p, i) => (
           <View key={p.uri + i}>
             <Image source={{ uri: p.uri }} accessibilityIgnoresInvertColors style={{ width: ui.photoTile, height: ui.photoTile, borderRadius: t.r2 }} />
-            <Pressable onPress={() => setPhotos((prev) => prev.filter((_, j) => j !== i))} accessibilityRole="button" accessibilityLabel={"Remove photo " + (i + 1)}
+            <PressableScale onPress={() => setPhotos((prev) => prev.filter((_, j) => j !== i))} accessibilityRole="button" accessibilityLabel={"Remove photo " + (i + 1)}
               hitSlop={t.s3} style={{ position: "absolute", top: -t.s2, right: -t.s2, minWidth: t.hCtl / 2, minHeight: t.hCtl / 2, alignItems: "center", justifyContent: "center" }}>
               <Ic name="x-circle" size={ui.icon.lg} color={t.text} />
-            </Pressable>
+            </PressableScale>
           </View>
         ))}
       </View>

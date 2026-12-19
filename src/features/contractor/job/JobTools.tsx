@@ -9,8 +9,8 @@
 // else the server's price_preview payout (PLAN §0) — never a local rate sum, and
 // never web's hard-coded 93 (a web inconsistency with its own rule; reported).
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Pressable, View } from "react-native";
-import { Button, Field, Ic, Txt, rgba, ui, useTheme } from "@/kit";
+import { View } from "react-native";
+import { Button, Field, Ic, Txt, rgba, ui, useTheme, PressableScale } from "@/kit";
 import { supabase } from "@/lib/supabase";
 import { suggestedChecklist } from "@/lib/checklistTemplates";
 import { previewStamp, usePricePreview } from "@/features/job/pricePreview";
@@ -190,10 +190,10 @@ export function JobChecklist({ job, onError }: { job: any; onError: (m: string) 
               <Txt size={0.86} lh={1.45} color={it.done ? rgba(t.muted, 0.5) : t.text} style={{ textDecorationLine: it.done ? "line-through" : "none" }}>{it.text}</Txt>
             </Tick>
           </View>
-          <Pressable accessibilityRole="button" accessibilityLabel={"Remove " + it.text} onPress={() => save((cur) => cur.filter((_, j) => j !== i))}
+          <PressableScale accessibilityRole="button" accessibilityLabel={"Remove " + it.text} onPress={() => save((cur) => cur.filter((_, j) => j !== i))}
             style={{ minWidth: t.hCtl, minHeight: t.hCtl, alignItems: "center", justifyContent: "center" }}>
             <Ic name="x-circle" size={ui.icon.lg} color={rgba(t.muted, 0.5)} />
-          </Pressable>
+          </PressableScale>
         </View>
       )) : null}
       {open ? (
@@ -276,10 +276,10 @@ export function JobExpenses({ job, userId, onError }: { job: any; userId: string
         <View key={e.id} style={{ flexDirection: "row", alignItems: "center", gap: t.s2, borderBottomWidth: t.hairW, borderBottomColor: rgba(t.fg, 0.06) }}>
           <Txt size={0.84} numberOfLines={1} style={{ flex: 1, minWidth: 0 }}>{e.label}</Txt>
           <Txt size={0.84} color={rgba(t.muted, 0.75)}>{"$" + Number(e.amount).toFixed(2)}</Txt>
-          <Pressable accessibilityRole="button" accessibilityLabel={"Remove " + e.label} onPress={() => void remove(e.id)}
+          <PressableScale accessibilityRole="button" accessibilityLabel={"Remove " + e.label} onPress={() => void remove(e.id)}
             style={{ minWidth: t.hCtl, minHeight: t.hCtl, alignItems: "center", justifyContent: "center" }}>
             <Ic name="x-circle" size={ui.icon.lg} color={rgba(t.dangerRgb, 0.7)} />
-          </Pressable>
+          </PressableScale>
         </View>
       ))}
       <Field label="What was it?" placeholder="e.g. Paint + supplies" maxLength={120} value={label} onChangeText={setLabel} />

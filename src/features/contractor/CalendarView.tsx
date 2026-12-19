@@ -4,8 +4,8 @@
 // useContractorData already loaded. Tapping a visit opens the in-app job screen
 // (web JobsCalendar onOpen: the same job card the list opens).
 import React, { useState } from "react";
-import { Pressable, View } from "react-native";
-import { Card, Group, Ic, Row, Txt, rgba, ui, useTheme } from "@/kit";
+import { View } from "react-native";
+import { Card, Group, Ic, Row, Txt, rgba, ui, useTheme, PressableScale } from "@/kit";
 import { money } from "@/lib/servicePricing";
 import { bucketByDay, calgaryToday, dayLabel, keyOf, monthCells, monthLabel, shiftMonth, statusWords, timeLabel, unscheduledCount, type YM } from "./calendarRules";
 
@@ -14,10 +14,10 @@ const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 function MonthButton({ label, onPress, children }: { label: string; onPress: () => void; children: React.ReactNode }) {
   const { t } = useTheme();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
+    <PressableScale accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
       style={{ minHeight: t.hCtl, minWidth: t.hCtl, alignItems: "center", justifyContent: "center", paddingHorizontal: t.s3, borderRadius: t.r3, borderWidth: t.hairW, borderColor: t.hair, backgroundColor: rgba(t.fg, 0.04) }}>
       {children}
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -77,7 +77,7 @@ export function CalendarView({ jobs, onOpen }: { jobs: any[]; onOpen: (jobId: st
               const dj = byDay[k] ?? [];
               const isToday = k === today.key, isSel = k === selected;
               return (
-                <Pressable key={k} onPress={() => setSelected(k)} accessibilityRole="button" accessibilityState={{ selected: isSel }}
+                <PressableScale haptic="select" key={k} onPress={() => setSelected(k)} accessibilityRole="button" accessibilityState={{ selected: isSel }}
                   // Seven columns can be under 48dp wide on a 360dp phone: hitSlop keeps
                   // the touch area at 48dp without changing the grid (CodeRabbit #8).
                   hitSlop={{ left: t.s1, right: t.s1 }}
@@ -89,7 +89,7 @@ export function CalendarView({ jobs, onOpen }: { jobs: any[]; onOpen: (jobId: st
                   <View style={{ flexDirection: "row", gap: ui.nudge2, height: ui.switcherDot }}>
                     {dj.slice(0, 3).map((j) => <View key={j.id} style={{ width: ui.switcherDot, height: ui.switcherDot, borderRadius: ui.pill, backgroundColor: dot(String(j.status)) }} />)}
                   </View>
-                </Pressable>
+                </PressableScale>
               );
             })}
           </View>
