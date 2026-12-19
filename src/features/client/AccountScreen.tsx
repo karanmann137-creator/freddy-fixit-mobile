@@ -12,10 +12,10 @@
 //     the first is a browser-cookie control with no native counterpart, the second is a
 //     claim about card storage the app doesn't verify.
 import React, { useState } from "react";
-import { Linking, Pressable, View } from "react-native";
+import { Linking, View } from "react-native";
 import { router } from "expo-router";
 import {
-  Button, Card, DeadEnd, Field, FormNote, Group, Ic, Pill, Row, Screen, ScreenHeader, SkRow, Txt, notify, rgba, ui, useDelayed, useTheme,
+  Button, Card, DeadEnd, Field, FormNote, Group, Ic, Pill, Row, Screen, ScreenHeader, SkRow, Txt, notify, rgba, ui, useDelayed, useTheme, PressableScale,
 } from "@/kit";
 import { supabase } from "@/lib/supabase";
 import { validatePhone } from "@/lib/emailValidation";
@@ -37,11 +37,11 @@ function Segmented<V extends string | number>({ options, value, onChange, label 
       {options.map((o) => {
         const on = o.value === value;
         return (
-          <Pressable key={String(o.value)} accessibilityRole="radio" accessibilityState={{ selected: on }} onPress={() => onChange(o.value)}
+          <PressableScale haptic="select" key={String(o.value)} accessibilityRole="radio" accessibilityState={{ selected: on }} onPress={() => onChange(o.value)}
             style={{ flexGrow: 1, minHeight: t.hCtl, minWidth: t.hCtl * 1.4, alignItems: "center", justifyContent: "center", paddingHorizontal: t.s3, borderRadius: t.r3,
               borderWidth: t.hairW, borderColor: on ? t.text : t.hair, backgroundColor: on ? rgba(t.fg, 0.1) : rgba(t.fg, 0.04) }}>
             <Txt variant={on ? "bodyMedium" : "body"} size={0.88} color={on ? t.text : rgba(t.muted, 0.95)}>{o.label}</Txt>
-          </Pressable>
+          </PressableScale>
         );
       })}
     </View>

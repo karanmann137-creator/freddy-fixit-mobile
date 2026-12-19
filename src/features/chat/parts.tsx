@@ -2,11 +2,11 @@
 // note), day separator, attachments (signed URLs, preview, picker) and the
 // composer row. No reads or writes of messages here: the two screens own those.
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Image, Keyboard, Platform, Pressable, TextInput, View } from "react-native";
+import { Image, Keyboard, Platform, TextInput, View } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import * as WebBrowser from "expo-web-browser";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { BottomSheet, Button, Card, IconButton, Ic, Row, Sk, Txt, fonts, notify, rgba, ui, useFs, useTheme, type IconName } from "@/kit";
+import { BottomSheet, Button, Card, IconButton, Ic, Row, Sk, Txt, fonts, notify, rgba, ui, useFs, useTheme, type IconName, PressableScale } from "@/kit";
 import { supabase } from "@/lib/supabase";
 import { blockedReason, BLOCKED_HELP } from "@/lib/chatParse";
 import { messageTime } from "@/lib/chatUnread";
@@ -145,19 +145,19 @@ function Attachment({ type, url, gap }: { type?: string | null; url?: string; ga
   if (type === "video") {
     // No in-app video player in this build: the system browser plays it.
     return (
-      <Pressable onPress={() => openUrl(url)} accessibilityRole="button" accessibilityLabel="Play video"
+      <PressableScale onPress={() => openUrl(url)} accessibilityRole="button" accessibilityLabel="Play video"
         style={{ marginBottom: mb, minHeight: t.hCtl, minWidth: 200, flexDirection: "row", alignItems: "center", gap: t.s2, padding: t.s3,
           borderRadius: t.r2, backgroundColor: rgba(t.fg, 0.08) }}>
         <Ic name="file" size={ui.icon.lg} />
         <Txt size={0.85}>Video · tap to play</Txt>
-      </Pressable>
+      </PressableScale>
     );
   }
   return (
-    <Pressable onPress={() => openUrl(url)} accessibilityRole="imagebutton" accessibilityLabel="Open photo" style={{ marginBottom: mb }}>
+    <PressableScale onPress={() => openUrl(url)} accessibilityRole="imagebutton" accessibilityLabel="Open photo" style={{ marginBottom: mb }}>
       <Image source={{ uri: url }} accessibilityIgnoresInvertColors resizeMode="cover"
         style={{ width: 220, height: 160, borderRadius: t.r2 }} />
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -184,12 +184,12 @@ export function EventLine({ icon, text, time }: { icon: IconName; text: string; 
 export function ChatChip({ label, icon, hot, onPress, disabled }: { label: string; icon?: IconName; hot?: boolean; onPress: () => void; disabled?: boolean }) {
   const { t } = useTheme();
   return (
-    <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!disabled }}
+    <PressableScale onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!disabled }}
       style={{ minHeight: t.hCtl, flexDirection: "row", alignItems: "center", gap: t.s1, paddingHorizontal: t.s3, borderRadius: ui.pill, opacity: disabled ? 0.5 : 1,
         borderWidth: ui.line, borderColor: hot ? rgba(t.accentRgb, 0.35) : rgba(t.fg, 0.1), backgroundColor: hot ? rgba(t.accentRgb, 0.12) : rgba(t.fg, 0.06) }}>
       {icon ? <Ic name={icon} size={ui.icon.sm} color={hot ? t.text : rgba(t.muted, 0.85)} /> : null}
       <Txt size={0.8} color={hot ? t.text : rgba(t.muted, 0.85)} style={{ flexShrink: 1 }}>{label}</Txt>
-    </Pressable>
+    </PressableScale>
   );
 }
 

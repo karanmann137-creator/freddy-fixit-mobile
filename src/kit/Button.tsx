@@ -1,8 +1,8 @@
 // Port of web ui/Button.tsx + .ffu-btn (uiStyles.ts). PLAN.md §3.3.
 //
-// The press: scale 0.97 on the way down (fast, ease-out), and back up on the
-// brand spring (--ff-ease-spring), asymmetric like web. A symmetric press reads
-// as mushy. Reduced motion → no scale at all.
+// The press: usePressScale (kit/motion.ts): 0.97 on the way down (fast, ease-out),
+// back up on a real spring with a small overshoot, asymmetric like web. A symmetric
+// press reads as mushy. Reduced motion → no scale at all.
 //
 // `loading` shows a spinner AND blocks the press, keeping the label visible so
 // the button doesn't change width mid-interaction (web rule).
@@ -11,9 +11,10 @@
 // the answer is `secondary`.
 import React from "react";
 import { ActivityIndicator, Pressable, View, type ViewStyle } from "react-native";
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
-import * as Haptics from "expo-haptics";
-import { ease, rgba, ui, useTheme } from "./theme";
+import Animated from "react-native-reanimated";
+import { rgba, ui, useTheme } from "./theme";
+import { haptic } from "./motion";
+import { usePressScale } from "./PressableScale";
 import { Txt, isTextLike } from "./Text";
 
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
@@ -32,9 +33,8 @@ type ButtonBase = {
 type ButtonProps = ButtonBase & ({ children: string; accessibilityLabel?: string } | { children: React.ReactElement; accessibilityLabel: string });
 
 export function Button({ variant = "secondary", full, loading, disabled, onPress, children, accessibilityLabel, testID, style }: ButtonProps) {
-  const { t, reduceMotion } = useTheme();
-  const scale = useSharedValue(1);
-  const anim = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
+  const { t } = useTheme();
+  const { anim, pressIn, pressOut } = usePressScale(full ? "large" : "normal");
   const off = disabled || loading;
 
   const skin: Record<ButtonVariant, { bg: string; fg: string; border?: string }> = {
@@ -53,14 +53,11 @@ export function Button({ variant = "secondary", full, loading, disabled, onPress
         accessibilityLabel={accessibilityLabel}
         accessibilityState={{ disabled: !!off, busy: !!loading }}
         disabled={off}
-        onPressIn={() => {
-          if (!reduceMotion) scale.set(withTiming(0.97, { duration: 100, easing: Easing.bezier(...ease.out) }));
-        }}
-        onPressOut={() => {
-          if (!reduceMotion) scale.set(withTiming(1, { duration: 340, easing: Easing.bezier(...ease.spring) }));
-        }}
+        pressRetentionOffset={t.s4}
+        onPressIn={pressIn}
+        onPressOut={pressOut}
         onPress={() => {
-          if (variant === "primary") void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+          if (variant === "primary") haptic.tap();
           onPress?.();
         }}
         style={{

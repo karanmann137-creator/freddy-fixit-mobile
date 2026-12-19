@@ -13,9 +13,9 @@
 // After a rating the job-done ask (Google review + referral share) is offered once
 // through requestCompletionThanks, which obeys the same opt-out/cooldown as web.
 import React, { useCallback, useEffect, useState } from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
-import { Button, Card, DeadEnd, Field, FormNote, Row, Screen, ScreenHeader, SkRow, Txt, rgba, useDelayed, useTheme } from "@/kit";
+import { Button, Card, DeadEnd, Field, FormNote, Row, Screen, ScreenHeader, SkRow, Txt, rgba, useDelayed, useTheme, PressableScale } from "@/kit";
 import { supabase } from "@/lib/supabase";
 import { requestCompletionThanks } from "@/lib/completionPrompt";
 import { useClientData } from "./data";
@@ -146,12 +146,12 @@ export function ReviewScreen() {
             {SCORES.map((n) => {
               const on = form[k] === n;
               return (
-                <Pressable key={n} accessibilityRole="button" accessibilityLabel={`${label} ${n} out of 10`} accessibilityState={{ selected: on }}
+                <PressableScale haptic="select" key={n} accessibilityRole="button" accessibilityLabel={`${label} ${n} out of 10`} accessibilityState={{ selected: on }}
                   onPress={() => setForm((f) => ({ ...f, [k]: n }))}
                   style={{ width: t.hCtl, height: t.hCtl, borderRadius: t.r2, alignItems: "center", justifyContent: "center", borderWidth: t.hairW,
                     borderColor: on ? t.text : t.cardBorder, backgroundColor: on ? rgba(t.fg, 0.14) : t.cardBg }}>
                   <Txt variant={on ? "bodyBold" : "body"}>{String(n)}</Txt>
-                </Pressable>
+                </PressableScale>
               );
             })}
           </View>

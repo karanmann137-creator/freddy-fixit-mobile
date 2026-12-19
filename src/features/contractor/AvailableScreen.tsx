@@ -11,9 +11,9 @@
 // dead button (place_bid refuses a non-active account, and list_open_jobs returns
 // nothing to one).
 import React, { useState } from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 import { router } from "expo-router";
-import { Button, Card, DeadEnd, Field, Ic, Screen, ScreenHeader, SkRow, Txt, rgba, ui, useDelayed, useTheme } from "@/kit";
+import { Button, Card, DeadEnd, Field, Ic, ListScreen, Screen, ScreenHeader, SkRow, Txt, rgba, ui, useDelayed, useTheme, PressableScale } from "@/kit";
 import { matchesSearch, searchTokens } from "@/lib/dashSearch";
 import { useServicePricing, type ServicePrice } from "@/lib/servicePricing";
 import { openOnWeb } from "@/features/client/web";
@@ -61,15 +61,12 @@ export function AvailableScreen() {
   const hits = jobs.filter((r) => matchesSearch(tokens, openJobSearchFields(r)));
 
   return (
-    <Screen onRefresh={reload}>
-      <ScreenHeader title="Available" back={false} />
-      <Txt size={0.82} color={rgba(t.muted, 0.6)}>Open jobs that match your trades — lowest-competition first.</Txt>
-      {jobs.length > 3 ? (
-        <Field label="Search open jobs" placeholder="Search open jobs — service or area" value={search} onChangeText={setSearch}
-          autoCorrect={false} returnKeyType="search" hint={hits.length + " of " + jobs.length + " shown"} />
-      ) : null}
-
-      {jobs.length > 0 && hits.length === 0 ? (
+    <ListScreen
+      onRefresh={reload}
+      data={hits}
+      keyExtractor={(r) => r.id}
+      renderItem={({ item }) => <JobCard r={item} pricing={pricing} />}
+      footer={jobs.length > 0 && hits.length === 0 ? (
         <View style={{ alignItems: "center", paddingVertical: t.s8, gap: t.s2 }}>
           <Txt size={0.9} color={rgba(t.muted, 0.7)} style={{ textAlign: "center" }}>{"No open jobs match “" + search + "”."}</Txt>
           <LinkButton onPress={() => setSearch("")}>Clear search</LinkButton>
@@ -82,10 +79,15 @@ export function AvailableScreen() {
             <Button onPress={() => openOnWeb("/contractor-dashboard?tab=profile")}>Update your specialties</Button>
           </View>
         </>
-      ) : (
-        hits.map((r) => <JobCard key={r.id} r={r} pricing={pricing} />)
-      )}
-    </Screen>
+      ) : null}
+    >
+      <ScreenHeader title="Available" back={false} />
+      <Txt size={0.82} color={rgba(t.muted, 0.6)}>Open jobs that match your trades — lowest-competition first.</Txt>
+      {jobs.length > 3 ? (
+        <Field label="Search open jobs" placeholder="Search open jobs — service or area" value={search} onChangeText={setSearch}
+          autoCorrect={false} returnKeyType="search" hint={hits.length + " of " + jobs.length + " shown"} />
+      ) : null}
+    </ListScreen>
   );
 }
 
@@ -104,10 +106,10 @@ function Blank({ icon, title, body }: { icon: "clock" | "clipboard-list"; title:
 function JobCard({ r, pricing }: { r: OpenJob; pricing: Record<string, ServicePrice> }) {
   const { t } = useTheme();
   return (
-    <Pressable onPress={() => router.push({ pathname: "/contractor/open/[id]", params: { id: r.id } })}
+    <PressableScale size="large" onPress={() => router.push({ pathname: "/contractor/open/[id]", params: { id: r.id } })}
       accessibilityRole="button" accessibilityLabel={(r.service_needed ?? "Job") + (r.location ? ", " + r.location : "") + ". Open to bid."}
       style={({ pressed }) => ({ marginTop: t.s4, opacity: pressed ? 0.85 : 1 })}>
-      <Card>
+      <Card animate={false}>
         <View style={{ padding: t.s4, gap: t.s3 }}>
           <JobBadges r={r} />
           <JobHead r={r} pricing={pricing} />
@@ -120,6 +122,6 @@ function JobCard({ r, pricing }: { r: OpenJob; pricing: Record<string, ServicePr
           </View>
         </View>
       </Card>
-    </Pressable>
+    </PressableScale>
   );
 }

@@ -4,7 +4,7 @@
 // NEVER "No reviews yet" (a confident zero for someone who has reviews).
 import React from "react";
 import { View } from "react-native";
-import { Button, Card, DashCard, DeadEnd, Ic, Pill, Row, Screen, ScreenHeader, SkRow, Txt, rgba, ui, useDelayed, useTheme, type PillTone } from "@/kit";
+import { Button, Card, DashCard, DeadEnd, Ic, Pill, Row, ListScreen, Screen, ScreenHeader, SkRow, Txt, rgba, ui, useDelayed, useTheme, type PillTone } from "@/kit";
 import { useContractorData } from "./data";
 
 // Web shared.ts scoreTone.
@@ -35,10 +35,25 @@ export function ReviewsScreen() {
   const avg = (key: string) => reviews.reduce((a, r) => a + (r[key] ?? 0), 0) / reviews.length || 0;
   const avgColor = (v: number) => (v >= 8 ? t.success : v >= 5 ? t.text : t.warn);
 
+  const listed = d.reviewsFailed ? [] : reviews;
   return (
-    <Screen onRefresh={reload}>
-      <ScreenHeader title="Reviews" />
-      {d.reviewsFailed ? (
+    <ListScreen
+      onRefresh={reload}
+      data={listed}
+      keyExtractor={(r) => String(r.id)}
+      renderItem={({ item: r }) => (
+        <DashCard>
+          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", marginBottom: t.s3 }}>
+            <Txt variant="bodyMedium">{r.client?.first_name ?? "Client"}</Txt>
+            <Txt size={0.78} color={rgba(t.muted, 0.7)}>{new Date(r.created_at).toLocaleDateString()}</Txt>
+          </View>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: t.s2, marginBottom: r.comment ? t.s3 : 0 }}>
+            {SCORES.map(([l, key]) => (r[key] != null ? <Pill key={key} tone={scoreTone(Number(r[key]))}>{`${l}: ${r[key]}/10`}</Pill> : null))}
+          </View>
+          {r.comment ? <Txt size={0.9} lh={1.6} color={rgba(t.muted, 0.9)}>{r.comment}</Txt> : null}
+        </DashCard>
+      )}
+      footer={d.reviewsFailed ? (
         <View style={{ marginTop: t.s6, gap: t.s3 }}>
           <Card>
             <Row icon="alert-triangle" tone="warn" title="We couldn't load your reviews." sub="Your reviews are safe. We just couldn't read them." />
@@ -51,33 +66,22 @@ export function ReviewsScreen() {
           <Txt variant="label" size={1.5}>No reviews yet</Txt>
           <Txt color={rgba(t.muted, 0.7)} style={{ textAlign: "center" }}>Reviews from clients appear here after jobs are completed.</Txt>
         </View>
-      ) : (
-        <>
-          <View style={{ flexDirection: "row", gap: t.s3, marginTop: t.s6 }}>
-            {SCORES.map(([label, key]) => {
-              const a = avg(key);
-              return (
-                <View key={key} style={{ flex: 1, alignItems: "center", paddingVertical: t.s4, backgroundColor: t.cardBg, borderWidth: t.hairW, borderColor: t.cardBorder, borderRadius: t.r4 }}>
-                  <Txt variant="label" size={1.7} color={avgColor(a)}>{a.toFixed(1)}<Txt variant="label" size={1} color={rgba(t.muted, 0.6)}>/10</Txt></Txt>
-                  <Txt variant="label" size={0.72} color={rgba(t.muted, 0.7)}>{label}</Txt>
-                </View>
-              );
-            })}
-          </View>
-          {reviews.map((r) => (
-            <DashCard key={r.id}>
-              <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", marginBottom: t.s3 }}>
-                <Txt variant="bodyMedium">{r.client?.first_name ?? "Client"}</Txt>
-                <Txt size={0.78} color={rgba(t.muted, 0.7)}>{new Date(r.created_at).toLocaleDateString()}</Txt>
+      ) : null}
+    >
+      <ScreenHeader title="Reviews" />
+      {listed.length > 0 ? (
+        <View style={{ flexDirection: "row", gap: t.s3, marginTop: t.s6 }}>
+          {SCORES.map(([label, key]) => {
+            const a = avg(key);
+            return (
+              <View key={key} style={{ flex: 1, alignItems: "center", paddingVertical: t.s4, backgroundColor: t.cardBg, borderWidth: t.hairW, borderColor: t.cardBorder, borderRadius: t.r4 }}>
+                <Txt variant="label" size={1.7} color={avgColor(a)}>{a.toFixed(1)}<Txt variant="label" size={1} color={rgba(t.muted, 0.6)}>/10</Txt></Txt>
+                <Txt variant="label" size={0.72} color={rgba(t.muted, 0.7)}>{label}</Txt>
               </View>
-              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: t.s2, marginBottom: r.comment ? t.s3 : 0 }}>
-                {SCORES.map(([l, key]) => (r[key] != null ? <Pill key={key} tone={scoreTone(Number(r[key]))}>{`${l}: ${r[key]}/10`}</Pill> : null))}
-              </View>
-              {r.comment ? <Txt size={0.9} lh={1.6} color={rgba(t.muted, 0.9)}>{r.comment}</Txt> : null}
-            </DashCard>
-          ))}
-        </>
-      )}
-    </Screen>
+            );
+          })}
+        </View>
+      ) : null}
+    </ListScreen>
   );
 }

@@ -6,7 +6,10 @@
 // with no icon, so titles line up down a card.
 // Row is pressable only when given onPress.
 import React from "react";
-import { Pressable, View, type ViewStyle } from "react-native";
+import { View, type ViewStyle } from "react-native";
+import Animated from "react-native-reanimated";
+import { PressableScale } from "./PressableScale";
+import { enterContent, reflow } from "./motion";
 import { rgba, ui, useTheme } from "./theme";
 import { Txt, isTextLike } from "./Text";
 import { Ic, type IconName } from "./Ic";
@@ -26,14 +29,17 @@ export function Group({ label, action, children, style }: { label?: string; acti
   );
 }
 
-export function Card({ children, style }: { children: React.ReactNode; style?: ViewStyle }) {
+/** `animate={false}` inside a virtualised list: recycled rows would replay the fade on every scroll. */
+export function Card({ children, style, animate = true }: { children: React.ReactNode; style?: ViewStyle; animate?: boolean }) {
   const { t } = useTheme();
   // Rows get their separators from their index, so wrap children to pass `first`.
   const kids = React.Children.toArray(children);
   return (
-    <View style={[{ backgroundColor: t.cardBg, borderWidth: t.hairW, borderColor: t.cardBorder, borderRadius: t.r4, overflow: "hidden" }, style]}>
+    // Fades in when it replaces a skeleton; glides when a card above it appears or grows.
+    <Animated.View entering={animate ? enterContent : undefined} layout={animate ? reflow : undefined}
+      style={[{ backgroundColor: t.cardBg, borderWidth: t.hairW, borderColor: t.cardBorder, borderRadius: t.r4, overflow: "hidden" }, style]}>
       {kids.map((k, i) => (React.isValidElement(k) && k.type === Row ? React.cloneElement(k as React.ReactElement<RowProps>, { _first: i === 0 }) : k))}
-    </View>
+    </Animated.View>
   );
 }
 
@@ -91,8 +97,8 @@ export function Row({ icon, tone = "accent", title, sub, right, amount, chevron,
 
   if (!onPress) return <View testID={testID}>{body(false)}</View>;
   return (
-    <Pressable testID={testID} onPress={onPress} accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityState={{ selected: !!active }}>
+    <PressableScale size="large" testID={testID} onPress={onPress} accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityState={{ selected: !!active }}>
       {({ pressed }) => body(pressed)}
-    </Pressable>
+    </PressableScale>
   );
 }

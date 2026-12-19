@@ -1,9 +1,9 @@
 // Sign-in screens. PLAN.md §4. Each is a thin port of the web page named beside it.
 import React, { useEffect, useRef, useState } from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
-import { Button, Card, DeadEnd, Field, FormNote, Row, Stack, Txt, notify, rgba, useTheme } from "@/kit";
+import { Button, Card, DeadEnd, Field, FormNote, Row, Stack, Txt, notify, rgba, useTheme, PressableScale } from "@/kit";
 import { supabase } from "@/lib/supabase";
 import { readAuthUser } from "@/lib/authRead";
 import { mfaReason } from "@/lib/mfa";
@@ -19,10 +19,10 @@ const WEB = "https://freddyfixit.ca";
 function TextLink({ children, onPress, label }: { children: string; onPress: () => void; label?: string }) {
   const { t } = useTheme();
   return (
-    <Pressable onPress={onPress} accessibilityRole="link" accessibilityLabel={label ?? children} hitSlop={t.s3}
+    <PressableScale onPress={onPress} accessibilityRole="link" accessibilityLabel={label ?? children} hitSlop={t.s3}
       style={{ minHeight: t.hCtl, justifyContent: "center" }}>
       <Txt size={0.88} color={t.accent500}>{children}</Txt>
-    </Pressable>
+    </PressableScale>
   );
 }
 

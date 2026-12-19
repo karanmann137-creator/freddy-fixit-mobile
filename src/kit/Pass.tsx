@@ -3,7 +3,8 @@
 // forceNavy (default) wraps children in the onDark token scope, so the Pass stays
 // navy in light theme too (web `.ff-on-dark.ff-anchor`).
 import React from "react";
-import { Pressable, View, type ViewStyle } from "react-native";
+import { View, type ViewStyle } from "react-native";
+import { PressableScale } from "./PressableScale";
 import Svg, { Defs, Path, Polygon, RadialGradient, Rect, Stop } from "react-native-svg";
 import { OnDark, rgba, ui, useTheme } from "./theme";
 import { Txt, isTextLike } from "./Text";
@@ -68,12 +69,12 @@ export function PassTop({ children, lead, showWordmark = true, markSize = ui.mar
 
 /** Round 48dp icon button with an optional badge (0, "", null hide it). `label` is required: it's the only name a screen reader gets. */
 export function IconButton({ label, badge, onPress, children }: { label: string; badge?: string | number | null; onPress?: () => void; children: React.ReactNode }) {
-  const { t, reduceMotion } = useTheme();
+  const { t } = useTheme();
   const showBadge = badge !== null && badge !== undefined && badge !== 0 && badge !== "";
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={showBadge ? `${label}, ${badge}` : label}
-      style={({ pressed }) => ({ width: t.hCtl, height: t.hCtl, borderRadius: ui.pill, alignItems: "center", justifyContent: "center",
-        backgroundColor: rgba(t.fg, 0.07), borderWidth: t.hairW, borderColor: t.hair, transform: [{ scale: pressed && !reduceMotion ? 0.97 : 1 }] })}>
+    <PressableScale onPress={onPress} accessibilityRole="button" accessibilityLabel={showBadge ? `${label}, ${badge}` : label}
+      style={() => ({ width: t.hCtl, height: t.hCtl, borderRadius: ui.pill, alignItems: "center", justifyContent: "center",
+        backgroundColor: rgba(t.fg, 0.07), borderWidth: t.hairW, borderColor: t.hair })}>
       {children}
       {showBadge && (
         <View style={{ position: "absolute", top: -ui.edge, right: -ui.edge, minWidth: ui.badge, height: ui.badge, paddingHorizontal: t.s1, borderRadius: ui.pill,
@@ -81,7 +82,7 @@ export function IconButton({ label, badge, onPress, children }: { label: string;
           <Txt variant="label" size={0.62} color="#fff" /* rule-ok: web badge text is white */>{String(badge)}</Txt>
         </View>
       )}
-    </Pressable>
+    </PressableScale>
   );
 }
 

@@ -199,7 +199,7 @@ logs in dev when a name is unknown.
 | Web | Native |
 |---|---|
 | `:hover` | Doesn't exist. Nothing may depend on it (already a web rule). |
-| `:active` press + `--ff-ease-spring` | `Pressable` + Reanimated scale 0.97 with the spring curve, plus light haptics on primary buttons only |
+| `:active` press + `--ff-ease-spring` | `kit/PressableScale` (and `Button`, via `usePressScale`): scale 0.97 on press-in (100ms ease-out), back on a real Reanimated spring with a small overshoot (`kit/motion.ts`). Haptics: tap on the primary button, selection when a value ticks (tab, chip, radio, checkbox, date, rating, stepper), success/error from `notify()`. check-rules bans a raw `Pressable` in features and routes (2026-12-19 motion pass). |
 | `::before` hairline separators | A real 1px `View`, inset by `s4 + gut` exactly as `.ffu-row::before` |
 | `:focus-visible` ring (the "most load-bearing rule") | `accessibilityRole`/`accessibilityLabel` on every interactive element. External keyboards get the platform focus ring. |
 | `@keyframes ffu-pls` (state-dot pulse) | Reanimated loop |

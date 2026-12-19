@@ -6,9 +6,9 @@
 //
 // No business rules here: every rule is a synced src/lib import or webPage.ts.
 import React, { useState } from "react";
-import { Image, Pressable, View } from "react-native";
+import { Image, View } from "react-native";
 import * as ImagePicker from "expo-image-picker";
-import { BottomSheet, Button, ButtonRow, Field, Ic, Txt, rgba, ui, useTheme, type IconName } from "@/kit";
+import { BottomSheet, Button, ButtonRow, Field, Ic, Txt, rgba, ui, useTheme, type IconName, PressableScale } from "@/kit";
 import { AREAS, areaToken } from "@/lib/calgaryAreas";
 import { benchmarkFor, fromText, money, type ServicePrice } from "@/lib/servicePricing";
 import { SLIDER_SHORT, SLIDER_STOPS, freqLabel, isPerKmService } from "@/lib/recurrence";
@@ -62,10 +62,10 @@ export function ErrorText({ children }: { children?: string }) {
 export function LinkButton({ children, onPress }: { children: string; onPress: () => void }) {
   const { t } = useTheme();
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={children} hitSlop={t.s2}
+    <PressableScale onPress={onPress} accessibilityRole="button" accessibilityLabel={children} hitSlop={t.s2}
       style={{ minHeight: t.hCtl, justifyContent: "center", alignSelf: "flex-start" }}>
       <Txt size={0.85} color={rgba(t.muted, 0.85)} style={{ textDecorationLine: "underline" }}>{children}</Txt>
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -73,13 +73,13 @@ export function LinkButton({ children, onPress }: { children: string; onPress: (
 export function Chip({ label, on, onPress, removable, a11y }: { label: string; on?: boolean; onPress: () => void; removable?: boolean; a11y?: string }) {
   const { t } = useTheme();
   return (
-    <Pressable onPress={onPress} accessibilityRole={removable ? "button" : "checkbox"} accessibilityState={removable ? undefined : { checked: !!on }}
+    <PressableScale haptic="select" onPress={onPress} accessibilityRole={removable ? "button" : "checkbox"} accessibilityState={removable ? undefined : { checked: !!on }}
       accessibilityLabel={a11y ?? (removable ? `Remove ${label}` : label)}
       style={{ minHeight: t.hCtl, flexDirection: "row", alignItems: "center", gap: t.s2, paddingHorizontal: t.s4, borderRadius: ui.pill,
         borderWidth: ui.line, borderColor: on ? t.accent500 : rgba(t.fg, 0.12), backgroundColor: on ? t.accentSoft : rgba(t.fg, 0.04) }}>
       <Txt size={0.88} color={on ? t.text : rgba(t.muted, 0.85)}>{label}</Txt>
       {removable ? <Ic name="x-circle" size={ui.icon.sm} color={on ? t.accent500 : rgba(t.muted, 0.6)} /> : null}
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -92,7 +92,7 @@ export function Chips({ children }: { children: React.ReactNode }) {
 export function ChoiceRow({ title, sub, icon, on, onPress }: { title: string; sub?: string; icon?: IconName; on: boolean; onPress: () => void }) {
   const { t } = useTheme();
   return (
-    <Pressable onPress={onPress} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={sub ? `${title}, ${sub}` : title}
+    <PressableScale haptic="select" onPress={onPress} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={sub ? `${title}, ${sub}` : title}
       style={{ minHeight: t.hCtl, flexDirection: "row", alignItems: "center", gap: t.s3, paddingVertical: t.s3, paddingHorizontal: t.s4, marginBottom: t.s2,
         borderRadius: t.r2, borderWidth: t.hairW, borderColor: on ? rgba(t.accentRgb, 0.5) : rgba(t.fg, 0.08), backgroundColor: on ? rgba(t.accentRgb, 0.12) : rgba(t.fg, 0.04) }}>
       <Ic name={icon ?? (on ? "radio-on" : "radio-off")} size={icon ? ui.icon.xl : ui.icon.lg} color={t.accent500} />
@@ -100,7 +100,7 @@ export function ChoiceRow({ title, sub, icon, on, onPress }: { title: string; su
         <Txt variant="bodyMedium" size={0.95} color={on ? t.text : rgba(t.muted, 0.9)}>{title}</Txt>
         {sub ? <Txt size={0.78} color={rgba(t.muted, 0.55)}>{sub}</Txt> : null}
       </View>
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -108,7 +108,7 @@ export function ChoiceRow({ title, sub, icon, on, onPress }: { title: string; su
 export function Tick({ checked, onChange, children, label }: { checked: boolean; onChange: (v: boolean) => void; children: React.ReactNode; label: string }) {
   const { t } = useTheme();
   return (
-    <Pressable onPress={() => onChange(!checked)} accessibilityRole="checkbox" accessibilityState={{ checked }} accessibilityLabel={label}
+    <PressableScale haptic="select" onPress={() => onChange(!checked)} accessibilityRole="checkbox" accessibilityState={{ checked }} accessibilityLabel={label}
       style={{ minHeight: t.hCtl, flexDirection: "row", alignItems: "flex-start", gap: t.s3, padding: t.s3, marginTop: t.s3,
         borderRadius: t.r2, borderWidth: t.hairW, borderColor: rgba(t.fg, 0.08), backgroundColor: rgba(t.fg, 0.03) }}>
       <View style={{ width: ui.tick, height: ui.tick, borderRadius: t.r1 / 2, borderWidth: ui.edge, alignItems: "center", justifyContent: "center", marginTop: ui.nudge,
@@ -116,7 +116,7 @@ export function Tick({ checked, onChange, children, label }: { checked: boolean;
         {checked ? <Ic name="check" size={ui.icon.sm} color={t.accent500} /> : null}
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>{children}</View>
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -223,7 +223,7 @@ export function PhotoPicker({ asset, onPick, onRemove, onError, hint }: {
   };
   return (
     <View>
-      <Pressable onPress={() => void pick(false)} accessibilityRole="button" accessibilityLabel={asset ? "Choose a different photo" : "Add a photo"}
+      <PressableScale onPress={() => void pick(false)} accessibilityRole="button" accessibilityLabel={asset ? "Choose a different photo" : "Add a photo"}
         style={{ alignItems: "center", justifyContent: "center", gap: t.s3, paddingVertical: t.s6, paddingHorizontal: t.s5, borderRadius: t.r3,
           borderWidth: ui.edge, borderStyle: "dashed", borderColor: asset ? rgba(t.accentRgb, 0.55) : rgba(t.fg, 0.16),
           backgroundColor: asset ? rgba(t.accentRgb, 0.06) : rgba(t.fg, 0.02) }}>
@@ -242,7 +242,7 @@ export function PhotoPicker({ asset, onPick, onRemove, onError, hint }: {
             {asset ? "Tap to choose a different one" : (hint || "Take one now, or pick one you've already got")}
           </Txt>
         </View>
-      </Pressable>
+      </PressableScale>
       <View style={{ flexDirection: "row", gap: t.s5 }}>
         <LinkButton onPress={() => void pick(true)}>Take a photo</LinkButton>
         {asset ? <LinkButton onPress={onRemove}>Remove photo</LinkButton> : null}
@@ -299,10 +299,10 @@ export function ServicePicker({ selected, onToggle, pricing = {}, items = SERVIC
       <Field label="Search services" value={q} onChangeText={setQ} placeholder={placeholder ?? "Search a service (e.g. plumbing, moving, junk removal)…"}
         autoCorrect={false} returnKeyType="done" onSubmitEditing={() => { if (canAddCustom) addCustom(); }} />
       {canAddCustom ? (
-        <Pressable onPress={addCustom} accessibilityRole="button" style={{ minHeight: t.hCtl, justifyContent: "center", marginTop: t.s3, paddingHorizontal: t.s4,
+        <PressableScale onPress={addCustom} accessibilityRole="button" style={{ minHeight: t.hCtl, justifyContent: "center", marginTop: t.s3, paddingHorizontal: t.s4,
           borderRadius: t.r1, borderWidth: ui.line, borderStyle: "dashed", borderColor: t.accentLine, backgroundColor: t.accentSoft }}>
           <Txt size={0.85}>{`+ Use “${q.trim()}” as your service`}</Txt>
-        </Pressable>
+        </PressableScale>
       ) : null}
       <View style={{ gap: t.s3, marginTop: t.s3 }}>
         {rows.map((pair) => (
@@ -310,7 +310,7 @@ export function ServicePicker({ selected, onToggle, pricing = {}, items = SERVIC
             {pair.map(tile => {
               const on = selected.includes(tile.label);
               return (
-                <Pressable key={tile.label} onPress={() => onToggle(tile.label)} accessibilityRole="checkbox" accessibilityState={{ checked: on }}
+                <PressableScale haptic="select" key={tile.label} onPress={() => onToggle(tile.label)} accessibilityRole="checkbox" accessibilityState={{ checked: on }}
                   accessibilityLabel={tile.hint ? `${tile.label}, ${tile.hint}` : tile.label}
                   style={{ flex: 1, minWidth: 0, minHeight: t.hCtl, flexDirection: "row", alignItems: "center", gap: t.s2, padding: t.s3, borderRadius: t.r2,
                     borderWidth: t.hairW, borderColor: on ? rgba(t.accentRgb, 0.5) : rgba(t.fg, 0.08), backgroundColor: on ? rgba(t.accentRgb, 0.12) : rgba(t.fg, 0.04) }}>
@@ -320,7 +320,7 @@ export function ServicePicker({ selected, onToggle, pricing = {}, items = SERVIC
                     {tile.hint ? <Txt size={0.68} color={rgba(t.muted, 0.55)}>{tile.hint}</Txt> : null}
                   </View>
                   {on ? <Ic name="check" size={ui.icon.md} color={t.accent500} /> : null}
-                </Pressable>
+                </PressableScale>
               );
             })}
             {pair.length === 1 ? <View style={{ flex: 1 }} /> : null}
@@ -361,11 +361,11 @@ export function ServiceConfirm({ core, error, tagNote }: { core: RequestCore; er
           <ServicePicker selected={sel} onToggle={core.toggleService} pricing={core.pricing} />
         </>
       ) : (
-        <Pressable onPress={() => core.setShowAllServices(true)} accessibilityRole="button"
+        <PressableScale onPress={() => core.setShowAllServices(true)} accessibilityRole="button"
           style={{ minHeight: t.hCtl, alignItems: "center", justifyContent: "center", marginTop: t.s5, borderRadius: t.r2,
             borderWidth: ui.line, borderStyle: "dashed", borderColor: rgba(t.fg, 0.2), backgroundColor: rgba(t.fg, 0.04) }}>
           <Txt size={0.88} color={rgba(t.muted, 0.8)}>+ Add or change the service</Txt>
-        </Pressable>
+        </PressableScale>
       )}
     </View>
   );
