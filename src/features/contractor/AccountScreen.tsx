@@ -12,7 +12,7 @@
 //     in a synced src/lib module, so copying them here would be a second copy of a rule.
 //     Until they move to src/lib the row below opens the website, which can answer.
 //   - Payout setup (Stripe Connect, step 5.3): PayoutsCard, Stripe onboarding in the in-app browser (E2).
-//   - Delete account: website handoff (needs a web edge change, step 4.18).
+//   - Delete account (E3): /contractor/delete-account, shared DeleteAccountScreen.
 import React, { useState, useRef } from "react";
 import { Image, Linking, View } from "react-native";
 import { router } from "expo-router";
@@ -521,8 +521,8 @@ export function AccountScreen() {
 
       <Group label="ACCOUNT">
         <Card>
-          <Row icon="trash" tone="neutral" title="Delete account on the website" sub="Deleting your account is done on freddyfixit.ca for now. Opens your profile there." chevron
-            onPress={() => openOnWeb(PROFILE_ON_WEB)} />
+          <Row icon="trash" tone="neutral" title="Delete account" sub="We'll check nothing is still open or owed first." chevron
+            onPress={() => router.push("/contractor/delete-account")} />
         </Card>
         <View style={{ marginTop: t.s4 }}>
           <Button variant="ghost" full onPress={() => void signOut()}>Sign out</Button>

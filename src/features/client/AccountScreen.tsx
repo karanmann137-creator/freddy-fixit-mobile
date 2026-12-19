@@ -6,8 +6,6 @@
 // an account) are not re-invented: validatePhone is the shared web module.
 //
 // Deliberately NOT here yet:
-//   - Delete account is step 4.18 (needs a web edge change first). Until then the row
-//     opens the website's account settings and says so.
 //   - "Privacy & cookies" (web analytics consent) and "Payment method" (static web copy):
 //     the first is a browser-cookie control with no native counterpart, the second is a
 //     claim about card storage the app doesn't verify.
@@ -215,9 +213,9 @@ export function AccountScreen() {
 
       <Group label="ACCOUNT">
         <Card>
-          {/* Step 4.18 brings deletion into the app (it needs a web edge change first). Until then the website does it. */}
-          <Row icon="trash" tone="neutral" title="Delete account on the website" sub="Deleting your account is done on freddyfixit.ca for now. Opens your account settings there." chevron
-            onPress={() => openOnWeb("/client-dashboard?tab=settings")} />
+          {/* E3: in-app deletion (App Store rule 5.1.1(v)). The screen shows what's still open first. */}
+          <Row icon="trash" tone="neutral" title="Delete account" sub="We'll check nothing is still open or owed first." chevron
+            onPress={() => router.push("/client/delete-account")} />
         </Card>
         <View style={{ marginTop: t.s4 }}>
           <Button variant="ghost" full onPress={() => void signOut()}>Sign out</Button>

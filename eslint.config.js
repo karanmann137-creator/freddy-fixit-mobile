@@ -6,5 +6,5 @@ const synced = Object.keys(require("./shared.lock.json").files);
 
 module.exports = defineConfig([
   expoConfig,
-  { ignores: ["dist/*", "node_modules/*", ".expo/*", ...synced] },
+  { ignores: ["dist/*", "node_modules/*", ".expo/*", "docs/server/**" /* Deno edge source, deployed via the Supabase MCP */, ...synced] },
 ]);

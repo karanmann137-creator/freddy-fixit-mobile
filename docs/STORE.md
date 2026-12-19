@@ -114,7 +114,7 @@ Top-level answers:
 
 **Account-deletion URL and in-app path (Play requires both for apps that create accounts):**
 - Play Console asks for a **web URL** where a user can request deletion, even for people who have uninstalled. `[OWNER: the exact freddyfixit.ca page. The web account settings deletion lives behind sign-in, which may not satisfy Play's "outside the app" rule; check Play's current Account deletion wording. If no public page exists, one is needed (a short page saying how to delete, plus hello@freddyfixit.ca) before submission.]`
-- In-app path today: Account tab, "Delete account on the website", which opens the website (both roles). **Not in-app. See launch blocker B1.**
+- In-app path (E3, 2026-12-19): Account tab → **Delete account** (both roles). It lists anything still open or owed first (server rule `account_deletion_blockers`), then confirms and deletes.
 - What deletion does and does not remove must say the same as Privacy Policy section 8: access removed now, account data kept up to 3 years, job records up to 7 years, profile media best-effort within 90 days. Play's form asks which data is deleted and which is kept and why; copy those periods from PP section 8, do not paraphrase.
 
 ---
@@ -130,8 +130,7 @@ Paste and fill:
 > **Sign in with Apple (Guideline 4.8).** The app offers Google sign-in, and also offers **Sign in with Apple** on the same screens: the welcome (sign-in) screen and the contractor sign-up (the client sign-up form uses email and password only). Email + password is also available.
 >
 > **Account deletion (Guideline 5.1.1(v)).** `[SEE LAUNCH BLOCKER B1. Fill ONE of the two paragraphs below, the one that is true at submission.]`
-> - *If 4.18/E3 has shipped:* Account tab, Delete account. It confirms, deletes the account, and revokes the Sign in with Apple token. Deletion is blocked while a job is active; the app says why.
-> - *If not (this build today):* **Do not submit like this.** In this build Delete account opens freddyfixit.ca in a browser sheet. Apple expects deletion to be started inside the app.
+> Account tab, Delete account. It confirms, deletes the account, and revokes the Sign in with Apple token. Deletion waits while a job or request is open, money is owed or held, or a problem or message report is still being reviewed; the app lists each one and opens it. `[E3 shipped 2026-12-19. The Apple revoke needs the APPLE_TEAM_ID / APPLE_KEY_ID / APPLE_PRIVATE_KEY edge secrets set before submission, or the token is not revoked.]`
 >
 > **Admin.** Admin tools are on the website only. An admin account signing in to the app sees a screen that points to the website.
 >
@@ -221,7 +220,7 @@ payment only once those are native and tested.
 
 | # | Item | Why | Fixed by |
 |---|---|---|---|
-| **B1** | **Account deletion is not in-app.** Both roles' Account tabs open the website. Apple 5.1.1(v) expects deletion to be **initiated in the app**; a link out is a common rejection. Play also wants an account-deletion web URL. | `ClientAccountScreen` / `contractor AccountScreen` rows "Delete account on the website" | **4.18** (client + contractor in-app delete, calls the existing `delete-account` function) **after 7.4/E3** (Apple token revoke in `delete-account`; needs a new Apple key edge secret, a `check_legal.py` DECLARED entry and a PP 6.2 row for `appleid.apple.com` in the same ship) |
+| **B1** | ~~**Account deletion is not in-app.**~~ **Done in the app (E3, 2026-12-19); still owed: the Apple key secrets, the PP 6.2 row for `appleid.apple.com` and the `check_legal.py` DECLARED entry (web repo), and the public deletion URL for Play.** Was: Both roles' Account tabs open the website. Apple 5.1.1(v) expects deletion to be **initiated in the app**; a link out is a common rejection. Play also wants an account-deletion web URL. | `ClientAccountScreen` / `contractor AccountScreen` rows "Delete account on the website" | **4.18** (client + contractor in-app delete, calls the existing `delete-account` function) **after 7.4/E3** (Apple token revoke in `delete-account`; needs a new Apple key edge secret, a `check_legal.py` DECLARED entry and a PP 6.2 row for `appleid.apple.com` in the same ship) |
 | **B2** | **Contractor documents are photos only; PDFs cannot be uploaded.** Insurance certificates and licences often arrive as PDFs. | Progress table, Phase 5 "Open (b)". Needs `expo-document-picker`, a native dependency, so a **new dev/store build**, and the Data safety "Files and docs" row flips to Yes. | Add `expo-document-picker` + PDF branch in `OnboardingScreen`/contractor Account (a Phase 5 follow-up step; not yet numbered in PLAN: add one) |
 | **B3** | **Most of the job lifecycle still opens the website**: live jobs, payment, messages, estimates, recurring. Apple 4.2 (minimum functionality) can reject an app that mostly wraps the website, and the review notes' Stripe story is only true when payment actually works. | Progress table "Phase 4, rest" | Phase 0 **W1/W2**, then **4.5-4.12**, **E2/7.1** (`return` enum) before 4.7/4.8 payments |
 | **B4** | **Owner dashboard step A1 (Supabase):** Google provider Authorized Client IDs + Skip nonce check; Apple provider enabled with client id `ca.freddyfixit.app`. Without it, **Sign in with Apple does not work for the reviewer** and the Apple 4.8 claim in section 3 is untrue. | Progress table "(waiting)" | Owner (O1) |
