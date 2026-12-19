@@ -112,8 +112,8 @@ export function DeleteAccountScreen({ role }: { role: Role }) {
           </Group>
           <Group label="WHAT'S KEPT">
             <Card>
-              <Row icon="file" tone="neutral" title="Signed agreements, job and claim records"
-                sub="Kept for legal and tax records, no longer linked to you." />
+              <Row icon="file" tone="neutral" title="Job, payment, agreement and claim records"
+                sub="Kept for legal and tax records, as our Privacy Policy explains. A signed agreement keeps the name it was signed with." />
             </Card>
           </Group>
           {failure ? <Txt color={t.danger} lh={1.5} style={{ marginTop: t.s4 }} accessibilityLiveRegion="polite">{failure}</Txt> : null}

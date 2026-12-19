@@ -77,7 +77,10 @@ begin
     where (j.client_id = uid or j.contractor_id = uid)
       and (
         j.payment_status in ('processing', 'held', 'disputed')
-        or (j.status = 'completed' and coalesce(j.payment_status, 'unpaid') not in ('released', 'refunded'))
+        -- (a staged job's money lives on job_milestones, never on the job row: money_held_stage
+        -- covers it, and a job with no charge has nothing to settle)
+        or (j.status = 'completed' and not coalesce(j.is_milestone, false) and coalesce(j.total_charged, j.amount, 0) > 0
+            and coalesce(j.payment_status, 'unpaid') not in ('released', 'refunded'))
         or (j.status = 'completed' and coalesce(j.payment_status, '') <> 'refunded'
             and j.total_charged is not null and coalesce(j.funded_amount, 0) < j.total_charged - 0.01)
         -- money in, whatever the job's status, and neither paid out nor refunded (e.g. a cancelled

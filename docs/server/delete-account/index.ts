@@ -95,30 +95,34 @@ serve(async (req) => {
 
     const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
 
-    const { data: profile } = await admin
+    // Every read before the delete must succeed: a silent failure would skip the poor-rating
+    // tombstone and let a badly rated contractor re-sign up clean.
+    const cantCheck = () => json({ error: "We couldn't check your account just now, so nothing was deleted. Please try again." }, 503);
+    const { data: profile, error: profReadErr } = await admin
       .from("profiles")
       .select("id, role, email, first_name, last_name, phone")
       .eq("id", uid)
       .maybeSingle();
+    if (profReadErr) return cantCheck();
 
     // The rule (DB). Fails closed: if we can't check, we don't delete.
     const { data: blockers, error: blkErr } = await admin.rpc("account_deletion_blockers", { p_user: uid });
-    if (blkErr || !Array.isArray(blockers)) {
-      return json({ error: "We couldn't check your account just now, so nothing was deleted. Please try again." }, 503);
-    }
+    if (blkErr || !Array.isArray(blockers)) return cantCheck();
     if (blockers.length > 0) {
       return json({ error: String(blockers[0].message), blockers }, 409);
     }
 
     // Read what the poor-rating tombstone needs BEFORE the data goes (written only once it has).
-    const { data: contractor } = await admin
+    const { data: contractor, error: conErr } = await admin
       .from("contractors").select("id").eq("id", uid).maybeSingle();
+    if (conErr) return cantCheck();
     let tombstone: Record<string, unknown> | null = null;
     if (contractor) {
-      const { data: revs } = await admin
+      const { data: revs, error: revErr } = await admin
         .from("reviews")
         .select("price_score, experience_score, result_score")
         .eq("contractor_id", uid);
+      if (revErr) return cantCheck();
       if (revs && revs.length > 0) {
         const avg = revs.reduce(
           (sum, r) => sum + ((r.price_score + r.experience_score + r.result_score) / 3), 0,
@@ -149,7 +153,11 @@ serve(async (req) => {
       return json({ error: String(still[0].message), blockers: still }, 409);
     }
 
-    if (tombstone) { try { await admin.from("deleted_account_flags").insert(tombstone); } catch (_) { /* never fail a done deletion */ } }
+    if (tombstone) {
+      // Best effort (the account is already gone), but never invisible.
+      const { error: tErr } = await admin.from("deleted_account_flags").insert(tombstone);
+      if (tErr) console.error("delete-account: poor-rating tombstone not written", tErr.message);
+    }
 
     // Apple token revoke (best effort, time-boxed), now that the data is gone and before the login goes.
     let body: { apple_authorization_code?: string } = {};
@@ -177,7 +185,8 @@ serve(async (req) => {
 
     return json({ ok: true, apple }, 200);
   } catch (e) {
-    return json({ error: String(e) }, 500);
+    console.error("delete-account: unexpected", e);
+    return json({ error: "Something went wrong while deleting your account. Please email hello@freddyfixit.ca and we'll check it for you." }, 500);
   }
 });
 

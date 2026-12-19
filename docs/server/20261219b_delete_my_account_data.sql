@@ -37,10 +37,12 @@ begin
     return b; -- nothing changed
   end if;
 
-  -- Personal details off the requests (the job records stay, unlinked).
+  -- Contact details off the requests. The job record itself (what was done, where, for how
+  -- much: job_description, jobs.service_address) is kept for legal and tax records.
   update client_requests
      set first_name = 'Deleted', last_name = null, email = null, phone = null, location = null,
-         business_name = null, photo_path = null, vehicle_details = null
+         locations = null, preferred_schedule = null, business_name = null, photo_path = null,
+         vehicle_details = null
    where user_id = p_user;
 
   -- Messages they sent (denormalised text the cascade would leave behind).
