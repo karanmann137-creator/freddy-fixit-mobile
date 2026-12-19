@@ -165,6 +165,12 @@ for (const f of files) {
 // "if this line vanished, would anything error?" If not, it belongs here).
 // Counted on comment-blanked text, so a commented-out mount doesn't count. Grows per phase.
 const MOUNTS = [
+  // E3 account deletion (2026-12-19). Apple rejects an app with sign-in and no in-app delete; none of these errors if missing.
+  { file: "src/features/client/AccountScreen.tsx", needle: 'router.push("/client/delete-account")', min: 1, why: "the client's way into in-app account deletion (App Store 5.1.1(v))" },
+  { file: "src/features/contractor/AccountScreen.tsx", needle: 'router.push("/contractor/delete-account")', min: 1, why: "the contractor's way into in-app account deletion (App Store 5.1.1(v))" },
+  { file: "src/features/account/deletion.ts", needle: '"account_deletion_blockers"', min: 2, why: "the screen shows the server's deletion rule before the button" },
+  { file: "src/features/account/deletion.ts", needle: 'functions.invoke("delete-account"', min: 1, why: "the only call that deletes; the server re-checks the rule (409)" },
+  { file: "src/features/account/deletion.ts", needle: "apple_authorization_code", min: 1, why: "Apple sign-in users: the code lets the server revoke the Apple token (App Store 5.1.1(v))" },
   // Motion pass (2026-12-19): each of these failing would error nowhere, only feel worse.
   { file: "src/kit/Toast.tsx", needle: "haptic.success()", min: 1, why: "a confirmation toast is the success haptic for every operation in the app" },
   { file: "src/kit/Toast.tsx", needle: "haptic.error()", min: 1, why: "a failure toast is the error haptic for every operation in the app" },
