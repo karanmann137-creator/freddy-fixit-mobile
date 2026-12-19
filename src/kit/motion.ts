@@ -11,13 +11,15 @@ import { Easing, FadeIn, FadeOut, LinearTransition, ReduceMotion, type WithSprin
 import * as Haptics from "expo-haptics";
 import { ease } from "./theme";
 
-/** Press-in: 3% smaller in 100ms (skill: 100–150ms press budget). */
-export const press = { scale: 0.97, scaleLarge: 0.985, duration: 100, easing: Easing.bezier(...ease.out) };
+/** Press-in: 4% smaller in 100ms (skill: 100–150ms press budget). Full-width cards and rows 2%. */
+export const press = { scale: 0.96, scaleLarge: 0.98, duration: 100, easing: Easing.bezier(...ease.out) };
 
 /** Springs, in Reanimated 4's perceptual form (duration + dampingRatio). */
 export const spring = {
-  /** Press release: dampingRatio < 1 overshoots a hair past 1.0, the "slightly bouncy" feel. */
-  press: { duration: 380, dampingRatio: 0.55, reduceMotion: ReduceMotion.System } satisfies WithSpringConfig,
+  /** Press release. dampingRatio 0.42 overshoots ~23% of the travel: from 0.96 that is ~1% past full
+   *  size (a 300pt button grows ~3pt), then settles. The "slightly bouncy" feel; tune these two
+   *  numbers on a device (lower ratio = bouncier). At 0.55 the overshoot was 0.4%: invisible. */
+  press: { duration: 420, dampingRatio: 0.42, reduceMotion: ReduceMotion.System } satisfies WithSpringConfig,
   /** Settles with no overshoot. */
   settle: { duration: 400, dampingRatio: 1, reduceMotion: ReduceMotion.System } satisfies WithSpringConfig,
 };
