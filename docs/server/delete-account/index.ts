@@ -10,7 +10,9 @@ const ANON_KEY         = Deno.env.get("SUPABASE_ANON_KEY")!;
 const BAD_RATING_MAX = 6.0;
 
 // The deletion rule lives in the DB: public.account_deletion_blockers() (E3, owner 2026-12-19).
-// No open job or request, no money owed or held, no claim still being reviewed.
+// No open job or request, no money owed or held, no claim or report still being reviewed.
+// The delete itself is public.delete_my_account_data(): it re-checks the rule in the same
+// transaction, so it is all-or-nothing and nothing booked meanwhile is destroyed.
 
 // Sign in with Apple: Apple requires apps to revoke the user's token when the account is deleted.
 // The app sends a fresh `apple_authorization_code` (it asks Apple for one at delete time). Needs
@@ -56,7 +58,9 @@ async function revokeApple(code: string): Promise<"revoked" | "skipped" | "faile
   try {
     const secret = await appleClientSecret(teamId, keyId, p8);
     const form = (o: Record<string, string>) => new URLSearchParams(o).toString();
+    // Apple must never hold up a deletion: 5s per call, then give up (the account still goes).
     const tok = await fetch("https://appleid.apple.com/auth/token", {
+      signal: AbortSignal.timeout(5000),
       method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: form({ client_id: APPLE_CLIENT_ID, client_secret: secret, code, grant_type: "authorization_code" }),
     });
@@ -64,6 +68,7 @@ async function revokeApple(code: string): Promise<"revoked" | "skipped" | "faile
     const token = t.refresh_token ?? t.access_token;
     if (!tok.ok || !token) return "failed";
     const rev = await fetch("https://appleid.apple.com/auth/revoke", {
+      signal: AbortSignal.timeout(5000),
       method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: form({ client_id: APPLE_CLIENT_ID, client_secret: secret, token, token_type_hint: t.refresh_token ? "refresh_token" : "access_token" }),
     });
@@ -105,14 +110,10 @@ serve(async (req) => {
       return json({ error: String(blockers[0].message), blockers }, 409);
     }
 
-    // Apple token revoke (best effort, before the identity goes).
-    let body: { apple_authorization_code?: string } = {};
-    try { body = await req.json(); } catch (_) { /* no body is fine */ }
-    const apple = body.apple_authorization_code ? await revokeApple(String(body.apple_authorization_code)) : "skipped";
-
-    // Tombstone a poorly-rated contractor (hashes only - no plaintext PII).
+    // Read what the poor-rating tombstone needs BEFORE the data goes (written only once it has).
     const { data: contractor } = await admin
       .from("contractors").select("id").eq("id", uid).maybeSingle();
+    let tombstone: Record<string, unknown> | null = null;
     if (contractor) {
       const { data: revs } = await admin
         .from("reviews")
@@ -126,25 +127,34 @@ serve(async (req) => {
           const email = normEmail(profile?.email);
           const phone = normPhone(profile?.phone);
           const name  = normName(profile?.first_name, profile?.last_name);
-          await admin.from("deleted_account_flags").insert({
+          tombstone = {
             email_hash:   email ? await sha256Hex(email) : null,
             phone_hash:   phone ? await sha256Hex(phone) : null,
             name_hash:    name  ? await sha256Hex(name)  : null,
             review_count: revs.length,
             avg_score:    Number(avg.toFixed(2)),
             was_poor:     true,
-          });
+          };
         }
       }
     }
 
-    // Scrub denormalized PII the cascade would leave behind.
-    await admin.from("messages").delete().eq("sender_id", uid);
-    await admin.from("client_requests").delete().eq("user_id", uid);
+    // One transaction: re-check the rule, scrub requests, delete sent messages and the profile.
+    // Anything booked since the check above makes it return the blockers and change nothing.
+    const { data: still, error: delErr } = await admin.rpc("delete_my_account_data", { p_user: uid });
+    if (delErr || !Array.isArray(still)) {
+      return json({ error: "We couldn't delete your account just now. Nothing was deleted. Please try again, or email hello@freddyfixit.ca." }, 500);
+    }
+    if (still.length > 0) {
+      return json({ error: String(still[0].message), blockers: still }, 409);
+    }
 
-    // Delete the profile - cascades + SET NULLs handle the rest.
-    const { error: profErr } = await admin.from("profiles").delete().eq("id", uid);
-    if (profErr) return json({ error: "We couldn't delete your profile. Please try again, or email hello@freddyfixit.ca." }, 500);
+    if (tombstone) { try { await admin.from("deleted_account_flags").insert(tombstone); } catch (_) { /* never fail a done deletion */ } }
+
+    // Apple token revoke (best effort, time-boxed), now that the data is gone and before the login goes.
+    let body: { apple_authorization_code?: string } = {};
+    try { body = await req.json(); } catch (_) { /* no body is fine */ }
+    const apple = body.apple_authorization_code ? await revokeApple(String(body.apple_authorization_code)) : "skipped";
 
     // Best-effort storage sweep (only catches files stored under a `${uid}/` folder).
     for (const bucket of STORAGE_BUCKETS) {
@@ -156,7 +166,7 @@ serve(async (req) => {
       } catch (_) { /* never block deletion on storage cleanup */ }
     }
 
-    // Remove the auth login (no FK from profiles, so this is a separate step).
+    // Remove the auth login (the profile row is already gone).
     const { error: authErr } = await admin.auth.admin.deleteUser(uid);
     if (authErr) {
       return json({

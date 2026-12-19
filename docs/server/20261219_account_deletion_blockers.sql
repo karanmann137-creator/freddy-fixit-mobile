@@ -69,7 +69,7 @@ begin
       and r.recurring_plan_status in ('active', 'paused') and r.status <> 'cancelled'), '[]'::jsonb);
 
   -- Money owed or in flight on a job, either side: a payment processing, held, disputed or
-  -- refund pending; a finished job not settled; or a finished job not fully paid.
+  -- refund pending; a finished job not settled or not fully paid; or money in limbo.
   out := out || coalesce((
     select jsonb_agg(jsonb_build_object('code', 'money_owed', 'job_id', j.id,
       'message', 'Money on a job isn''t settled yet (a payment, balance, payout or refund). Wait until it is, or contact us.'))
@@ -80,6 +80,9 @@ begin
         or (j.status = 'completed' and coalesce(j.payment_status, 'unpaid') not in ('released', 'refunded'))
         or (j.status = 'completed' and coalesce(j.payment_status, '') <> 'refunded'
             and j.total_charged is not null and coalesce(j.funded_amount, 0) < j.total_charged - 0.01)
+        -- money in, whatever the job's status, and neither paid out nor refunded (e.g. a cancelled
+        -- job whose deposit is still in limbo)
+        or (coalesce(j.funded_amount, 0) > 0 and coalesce(j.payment_status, 'unpaid') not in ('released', 'refunded'))
       )), '[]'::jsonb);
 
   -- A stage payment funded and not yet released or refunded (both are terminal).
